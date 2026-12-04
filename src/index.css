@@ -1,0 +1,17 @@
+/* Minimal base styles. The proper kitchen-friendly design (big text, big buttons) comes in the polish step. */
+:root {
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  font-size: 18px;
+  line-height: 1.5;
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
