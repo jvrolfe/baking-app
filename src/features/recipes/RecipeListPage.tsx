@@ -35,7 +35,7 @@ export function RecipeListPage() {
           <p className="big-emoji">🥣</p>
           <p>No recipes yet!</p>
           <button type="button" className="primary" onClick={loadStarters}>
-            ✨ Load my 9 recipes
+            ✨ Load my {STARTER_RECIPES.length} recipes
           </button>
         </div>
       ) : (

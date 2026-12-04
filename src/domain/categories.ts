@@ -9,10 +9,11 @@ const CHOCOLATE: Category = { id: "chocolate", name: "Chocolate & spreads", emoj
 const SPICES: Category = { id: "spices", name: "Spices & flavourings", emoji: "🌿" };
 const CEREALS: Category = { id: "cereals", name: "Biscuits, cereals & nuts", emoji: "🥣" };
 const OILS: Category = { id: "oils", name: "Oils", emoji: "🫒" };
+const WRAPPING: Category = { id: "wrapping", name: "Paper, cases & wrapping", emoji: "🎀" };
 export const OTHER: Category = { id: "other", name: "Other", emoji: "🛒" };
 
 /** Every section, in the order the shopping list shows them. */
-export const CATEGORY_ORDER: Category[] = [DAIRY, FLOUR, SUGAR, CHOCOLATE, SPICES, CEREALS, OILS, OTHER];
+export const CATEGORY_ORDER: Category[] = [DAIRY, FLOUR, SUGAR, CHOCOLATE, SPICES, CEREALS, OILS, WRAPPING, OTHER];
 
 // Each item goes in the first section whose pattern matches its name, so order matters:
 // "milk chocolate" must hit Chocolate before Dairy sees "milk", and "peanut butter"
@@ -25,6 +26,7 @@ const RULES: [Category, RegExp][] = [
   [FLOUR, /flour|baking powder|bicarbonate|bicarb|yeast|cream of tartar/],
   [CEREALS, /biscuit|cornflakes|oats|nuts?\b|almonds|hazelnuts|walnuts|pecans|coconut|raisins|sultanas/],
   [OILS, /\boil\b/],
+  [WRAPPING, /paper|cases|foil|cling film|ribbon|labels?\b|cellophane/],
 ];
 
 export function categoryOf(item: string): Category {

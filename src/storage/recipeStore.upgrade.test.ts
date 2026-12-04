@@ -42,5 +42,7 @@ describe("upgrading saved recipes", () => {
 
     const starter = await getRecipe("starter-shortbread");
     expect(starter?.name).toBe("Shortbread");
+    // Starters added since are filled in too
+    expect((await getRecipe("starter-chewy-caramels"))?.name).toBe("Chewy caramels");
   });
 });

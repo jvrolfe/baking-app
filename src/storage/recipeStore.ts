@@ -16,8 +16,9 @@ const DB_NAME = "baking-app";
 // 1: first version. 2: spoons kept as tsp/tbsp instead of ml (4 Dec 2026).
 // 3: starter recipes refreshed (semi-sweet chocolate in the brown butter cookies).
 // 4: starter recipes refreshed (clearer equipment wording for the kit list).
+// 5: chewy caramels added to the starter recipes.
 // Refreshing starters only swaps in their latest versions, so any later bump can reuse it.
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 let dbPromise: Promise<IDBPDatabase<BakingDB>> | null = null;
 
@@ -29,7 +30,7 @@ function db() {
     async upgrade(database, oldVersion, _newVersion, transaction) {
       if (oldVersion < 1) database.createObjectStore("recipes", { keyPath: "id" });
       if (oldVersion >= 1 && oldVersion < 2) await upgradeToSpoons(transaction);
-      if (oldVersion >= 1 && oldVersion < 4) await refreshStarters(transaction);
+      if (oldVersion >= 1 && oldVersion < 5) await refreshStarters(transaction);
     },
   });
   return dbPromise;
@@ -49,14 +50,15 @@ async function upgradeToSpoons(transaction: UpgradeTransaction) {
 }
 
 /**
- * Swap any starter recipes this browser already has for their latest versions.
- * (Starters it doesn't have aren't added: that's what the Load button is for.)
+ * If this browser has loaded the starter recipes, bring them all up to date: latest
+ * versions of the ones it has, plus any added since. Browsers that never loaded them are
+ * left alone (that's what the Load button is for).
  */
 async function refreshStarters(transaction: UpgradeTransaction) {
   const store = transaction.objectStore("recipes");
-  for (const starter of STARTER_RECIPES) {
-    if (await store.get(starter.id)) await store.put(starter);
-  }
+  const hasStarters = (await store.getAllKeys()).some((id) => id.startsWith("starter-"));
+  if (!hasStarters) return;
+  for (const starter of STARTER_RECIPES) await store.put(starter);
 }
 
 /** All recipes, sorted by name. */

@@ -22,6 +22,8 @@ describe("categoryOf", () => {
     ["Biscoff biscuits", "cereals"],
     ["cornflakes", "cereals"],
     ["vegetable oil", "oils"],
+    ["wax paper", "wrapping"],
+    ["cupcake cases", "wrapping"],
     ["sprinkles", "other"],
   ])("puts %s in %s", (item, expected) => {
     expect(categoryOf(item).id).toBe(expected);

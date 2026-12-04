@@ -30,6 +30,10 @@ describe("equipmentForStep", () => {
     expect(kit("Pipe S shapes onto the trays")).toEqual({ piping: 1, tray: 2 });
   });
 
+  it("spots a sugar thermometer", () => {
+    expect(kit("Cook to 118 °C on a sugar thermometer")).toEqual({ thermometer: 1 });
+  });
+
   it("reads 'a second bowl' as needing two", () => {
     expect(kit("Cocoa dough: mix the same way in a second bowl")).toEqual({ bowl: 2 });
   });

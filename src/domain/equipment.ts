@@ -57,6 +57,10 @@ const RULES: Rule[] = [
     noun: "(?:stand |hand )?mixers?|food processors?",
   },
   { equipment: { id: "rack", name: "wire rack", plural: "wire racks", emoji: "🔳" }, noun: "wire racks?" },
+  {
+    equipment: { id: "thermometer", name: "sugar thermometer", plural: "sugar thermometers", emoji: "🌡️" },
+    noun: "(?:sugar )?thermometers?",
+  },
   { equipment: { id: "jar", name: "jar", plural: "jars", emoji: "🫙" }, noun: "jars?" },
 ];
 

@@ -1,4 +1,5 @@
-// Jesse's recipes from the "Baking recipes" doc (4 Dec 2026), ready to load into the app.
+// Jesse's recipes from the "Baking recipes" doc (4 Dec 2026, chewy caramels added later that day),
+// ready to load into the app.
 // Changes from the doc, so the planner works well:
 // - Brown butter cookies use semi-sweet chocolate for both the dough and the tops.
 // - All butter is salted butter (Jesse always uses salted).
@@ -280,5 +281,27 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Move to a wire rack to cool completely", 20, "p"],
     ],
     "Dough keeps 3 days in the fridge, so it splits well across days. Keeps a week once baked.",
+  ),
+  build(
+    "chewy-caramels", "Chewy caramels", 36, "caramels", ["caramel", "sweets", "gifts", "christmas"],
+    [
+      [300, "g", "sugar", "white or cane"],
+      [113, "g", "salted butter", "room temperature"],
+      [120, "ml", "double cream", "room temperature"],
+      [null, null, "wax paper", "for wrapping"],
+    ],
+    [
+      ["Line a 20 cm square tin with baking paper (extra over the sides for lifting) and lightly butter it", 3, "a"],
+      ["Melt the sugar in a heavy saucepan over a medium heat; don't stir until it starts melting, then stir gently to a clear amber syrup", 10, "a"],
+      ["Carefully add the butter (it bubbles and steams) and stir until smooth", 2, "a"],
+      ["Pour in the cream a little at a time, stirring constantly, until smooth", 3, "a"],
+      ["Cook to 118–120 °C on a sugar thermometer (or a drop in cold water forms a soft ball)", 10, "a"],
+      ["Pour into the tin without scraping the pan", 1, "a"],
+      ["Cool completely at room temperature", 90, "p"],
+      ["Lift out by the paper, cut into small squares and wrap each in wax paper", 20, "a+"],
+    ],
+    "117 °C soft, 118–120 °C chewy (recommended), 120–121 °C firm. Butter and cream must be at room temperature; " +
+      "if it separates, take off the heat, add 15–30 ml warm cream and whisk hard. Don't scrape the pan when pouring. " +
+      "Sticky to cut? Freeze the slab 10 min and use a lightly greased knife. Keeps 2 weeks wrapped, a month in the fridge.",
   ),
 ];
