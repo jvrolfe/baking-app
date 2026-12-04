@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { describe, expect, it } from "vitest";
 import type { Recipe } from "../domain/types";
-import { deleteRecipe, getRecipe, listRecipes, saveRecipe } from "./recipeStore";
+import { deleteRecipe, getRecipe, listRecipes, replaceAllRecipes, saveRecipe } from "./recipeStore";
 
 function recipe(id: string, name: string): Recipe {
   return {
@@ -27,5 +27,11 @@ describe("recipeStore", () => {
     await deleteRecipe("a");
     expect(await getRecipe("a")).toBeUndefined();
     expect(await listRecipes()).toHaveLength(1);
+  });
+
+  it("can replace every recipe at once", async () => {
+    await saveRecipe(recipe("old", "Old recipe"));
+    await replaceAllRecipes([recipe("x", "Xmas cake"), recipe("y", "Yule log")]);
+    expect((await listRecipes()).map((r) => r.id)).toEqual(["x", "y"]);
   });
 });

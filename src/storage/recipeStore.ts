@@ -77,6 +77,14 @@ export async function saveRecipe(recipe: Recipe): Promise<void> {
   await (await db()).put("recipes", recipe);
 }
 
+/** Make this device's recipes exactly `recipes`: everything else is removed. All or nothing. */
+export async function replaceAllRecipes(recipes: Recipe[]): Promise<void> {
+  const transaction = (await db()).transaction("recipes", "readwrite");
+  await transaction.store.clear();
+  for (const recipe of recipes) await transaction.store.put(recipe);
+  await transaction.done; // if anything failed, none of it is kept
+}
+
 export async function deleteRecipe(id: string): Promise<void> {
   await (await db()).delete("recipes", id);
 }

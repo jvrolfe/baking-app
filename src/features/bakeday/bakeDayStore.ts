@@ -35,16 +35,24 @@ const DEFAULT_STATE: BakeDayState = {
   planner: { mode: "start", time: "09:00", preheatMins: 15, ovenTrays: 2, eveningStart: "19:00" },
 };
 
-function load(): BakeDayState {
+/** Fill in anything missing (e.g. data saved by an older version) from the defaults. */
+export function withDefaults(saved: Partial<BakeDayState>): BakeDayState {
+  return { ...DEFAULT_STATE, ...saved, planner: { ...DEFAULT_STATE.planner, ...saved.planner } };
+}
+
+/** The bake day as saved on this device. */
+export function loadBakeDay(): BakeDayState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return DEFAULT_STATE;
-    // Spread over the defaults so older saved data missing a field still works.
-    const parsed = JSON.parse(saved);
-    return { ...DEFAULT_STATE, ...parsed, planner: { ...DEFAULT_STATE.planner, ...parsed.planner } };
+    return saved ? withDefaults(JSON.parse(saved)) : DEFAULT_STATE;
   } catch {
     return DEFAULT_STATE;
   }
+}
+
+/** Replace the bake day saved on this device (used when copying from another device). */
+export function saveBakeDay(state: BakeDayState) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
 /**
@@ -52,10 +60,10 @@ function load(): BakeDayState {
  * Every change is saved straight away.
  */
 export function useBakeDay() {
-  const [state, setState] = useState<BakeDayState>(load);
+  const [state, setState] = useState<BakeDayState>(loadBakeDay);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveBakeDay(state);
   }, [state]);
 
   const update = (changes: Partial<BakeDayState>) => setState((s) => ({ ...s, ...changes }));

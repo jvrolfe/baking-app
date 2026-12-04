@@ -9,12 +9,15 @@ import { ShoppingPage } from "./features/bakeday/ShoppingPage";
 import { RecipeEditPage } from "./features/recipes/RecipeEditPage";
 import { RecipeListPage } from "./features/recipes/RecipeListPage";
 import { RecipeViewPage } from "./features/recipes/RecipeViewPage";
+import { ImportPage } from "./features/sync/ImportPage";
+import { SyncPage } from "./features/sync/SyncPage";
 
 const TABS = [
   { to: "/", emoji: "📖", label: "Recipes" },
   { to: "/bake-day", emoji: "🧺", label: "Bake day" },
   { to: "/shopping", emoji: "🛒", label: "Shopping" },
   { to: "/plan", emoji: "⏰", label: "Plan" },
+  { to: "/sync", emoji: "📱", label: "Sync" },
 ];
 
 export default function App() {
@@ -29,6 +32,8 @@ export default function App() {
           <Route path="/bake-day" element={<BakeDayPage />} />
           <Route path="/shopping" element={<ShoppingPage />} />
           <Route path="/plan" element={<PlannerPage />} />
+          <Route path="/sync" element={<SyncPage />} />
+          <Route path="/import/:data" element={<ImportPage />} />
         </Routes>
       </main>
       <nav className="tab-bar">

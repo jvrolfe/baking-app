@@ -776,3 +776,26 @@ button:active,
   margin: 1rem 0;
   font-weight: 700;
 }
+
+/* Sync */
+.sync-result {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 2px dashed var(--border);
+}
+
+.tips li {
+  margin-bottom: 0.5rem;
+}
+
+/* Five tabs need to squeeze a bit on narrow phones */
+.tab-bar a {
+  padding: 0.2rem 0.5rem;
+}
+
+.link-box {
+  margin-top: 0.75rem;
+  font-size: 0.75rem;
+  font-family: ui-monospace, Consolas, monospace;
+  word-break: break-all;
+}
