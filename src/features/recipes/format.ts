@@ -5,7 +5,9 @@ import { formatAmount } from "../../domain/units";
 export function formatIngredient(ingredient: Ingredient): string {
   const { amount, item, note } = ingredient;
   if (!amount) return note ? `${item} (${note})` : item;
-  const line = `${formatAmount(amount)} ${item}`;
+  // "2 large egg" reads oddly once a recipe is scaled up, so eggs get their s.
+  const name = amount.unit === "count" && amount.quantity > 1 && /\begg$/i.test(item) ? `${item}s` : item;
+  const line = `${formatAmount(amount)} ${name}`;
   return note ? `${line}, ${note}` : line;
 }
 

@@ -3,11 +3,13 @@ import { Link, useNavigate, useParams } from "react-router";
 import { QuantityStepper } from "../../components/QuantityStepper";
 import { splitForEvening } from "../../domain/makeAhead";
 import { scaleIngredients, scaleSteps } from "../../domain/scaling";
+import { amountsByStep } from "../../domain/stepIngredients";
 import type { Recipe, Step } from "../../domain/types";
 import { deleteRecipe, getRecipe } from "../../storage/recipeStore";
 import { useBakeDay } from "../bakeday/bakeDayStore";
 import { recipeEmoji } from "./emoji";
 import { formatDuration, formatIngredient } from "./format";
+import { StepUses } from "./StepUses";
 
 export function RecipeViewPage() {
   const { id } = useParams(); // the :id part of the URL
@@ -30,6 +32,7 @@ export function RecipeViewPage() {
 
   const scaled = scaleIngredients(recipe, makes);
   const steps = scaleSteps(recipe, makes); // times adjusted for the batch size
+  const stepAmounts = amountsByStep(recipe, makes); // what to weigh out at each step
   const isScaled = makes !== recipe.yield.quantity;
   const inBakeDay = bakeDay.choices.some((c) => c.recipeId === recipe.id);
   const totalMins = steps.reduce((sum, s) => sum + s.durationMins, 0);
@@ -97,7 +100,8 @@ export function RecipeViewPage() {
         {steps.map((step, index) => (
           <li key={step.id} className={eveningIds.has(step.id) ? "evening-step" : ""}>
             {eveningIds.has(step.id) && "🌙 "}
-            {step.instruction}
+            {stepAmounts.get(step.id)?.instruction ?? step.instruction}
+            <StepUses uses={stepAmounts.get(step.id)?.uses ?? []} />
             <div className="muted">
               {step.ovenTempC !== undefined ? "🔥" : step.kind === "active" ? "🙌" : "⏳"}{" "}
               {formatDuration(step.durationMins)} · {step.kind === "active" ? "hands-on" : "waiting"}

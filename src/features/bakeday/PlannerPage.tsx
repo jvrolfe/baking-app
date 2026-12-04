@@ -5,6 +5,7 @@ import { kitForDay } from "../../domain/equipment";
 import { planWithEvening, type Session } from "../../domain/makeAhead";
 import { scaleFactor } from "../../domain/scaling";
 import { shiftSchedule, type ScheduledItem } from "../../domain/scheduler";
+import { amountsByStep, scaleAmountsInText } from "../../domain/stepIngredients";
 import { formatDuration } from "../recipes/format";
 import { recipeEmoji } from "../recipes/emoji";
 import { COLOURS, Gantt, KitCard, OVEN_COLOUR, Timeline, toClock, toMins } from "./planParts";
@@ -30,12 +31,25 @@ export function PlannerPage() {
   const toggleDone = (key: string) =>
     update({ done: done.has(key) ? bakeDay.done.filter((k) => k !== key) : [...bakeDay.done, key] });
 
+  // What to weigh out at each step, per chosen bake (keyed by step id)
+  const amounts = bakes.map((b) => amountsByStep(b.recipe, b.targetQuantity));
+
   // Colours and emoji follow the chosen bake, so the fudge is the same colour in both sessions.
   const lookups = (session: Session) => ({
     colourOf: (item: ScheduledItem) =>
       item.bakeIndex < 0 ? OVEN_COLOUR : COLOURS[session.origin[item.bakeIndex] % COLOURS.length],
     emojiOf: (item: ScheduledItem) =>
       item.bakeIndex < 0 ? "🔥" : recipeEmoji(bakes[session.origin[item.bakeIndex]].recipe),
+    // Item keys look like "0:<step id>"; the label may end in " (2 rounds)", so scale the label itself.
+    detailOf: (item: ScheduledItem) => {
+      if (item.bakeIndex < 0) return { label: item.label, uses: [] }; // preheat
+      const bake = bakes[session.origin[item.bakeIndex]];
+      const stepId = item.key.slice(item.key.indexOf(":") + 1);
+      return {
+        label: scaleAmountsInText(item.label, scaleFactor(bake.recipe, bake.targetQuantity)),
+        uses: amounts[session.origin[item.bakeIndex]].get(stepId)?.uses ?? [],
+      };
+    },
   });
   const kitFor = (session: Session) =>
     kitForDay(

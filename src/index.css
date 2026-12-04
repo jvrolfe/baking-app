@@ -808,3 +808,24 @@ button:disabled {
   opacity: 0.5;
   cursor: default;
 }
+
+/* What to weigh out for a step: little butter-yellow chips under the instruction */
+.step-uses {
+  margin: 0.3rem 0 0.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.step-uses > span {
+  background: var(--butter);
+  border-radius: 999px;
+  padding: 0.05rem 0.6rem;
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.step-uses > span::before {
+  content: "⚖️ ";
+}

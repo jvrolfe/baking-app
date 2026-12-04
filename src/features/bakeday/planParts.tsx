@@ -1,6 +1,8 @@
 // Building blocks for the Plan page, used for both the evening and the bake day.
 import type { KitLine } from "../../domain/equipment";
 import type { ScheduledItem } from "../../domain/scheduler";
+import type { Ingredient } from "../../domain/types";
+import { StepUses } from "../recipes/StepUses";
 import { formatDuration } from "../recipes/format";
 
 // A soft colour per bake, so you can follow each one down the timeline.
@@ -29,21 +31,25 @@ type TimelineProps = {
   emojiOf: (item: ScheduledItem) => string;
   /** Steps that carry on overnight (shown as "leave overnight" instead of an end time) */
   overnight?: Set<string>;
+  /** The step's text (amounts scaled) and what to weigh out for it */
+  detailOf: (item: ScheduledItem) => { label: string; uses: Ingredient[] };
 };
 
-export function Timeline({ items, done, keyPrefix, onToggle, colourOf, emojiOf, overnight }: TimelineProps) {
+export function Timeline({ items, done, keyPrefix, onToggle, colourOf, emojiOf, overnight, detailOf }: TimelineProps) {
   return (
     <ol className="timeline">
       {items.map((item) => {
         const key = keyPrefix + item.key;
         const isOvernight = overnight?.has(item.key);
+        const detail = detailOf(item);
         return (
           <li key={key} className={done.has(key) ? "done" : ""}>
             <button type="button" className="timeline-item" onClick={() => onToggle(key)}>
               <span className="time">{toClock(item.start)}</span>
               <span className="dot" style={{ background: colourOf(item) }}>{emojiOf(item)}</span>
               <span className="what">
-                <span className="label">{item.label}</span>
+                <span className="label">{detail.label}</span>
+                <StepUses uses={detail.uses} />
                 <span className="muted small-text">
                   {item.recipeName} ·{" "}
                   {isOvernight ? (
