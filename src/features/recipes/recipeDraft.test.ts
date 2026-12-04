@@ -56,6 +56,14 @@ describe("draftToRecipe", () => {
     expect(recipe.steps[2].after).toEqual([recipe.steps[1].id]);
   });
 
+  it("keeps the evening-before step", () => {
+    const draft = cookieDraft();
+    draft.makeAheadUpTo = draft.steps[1].id; // up to the chill
+    const result = draftToRecipe(draft);
+    if (!result.ok) throw new Error(result.errors.join("; "));
+    expect(result.recipe.makeAhead).toEqual({ upToStepId: draft.steps[1].id });
+  });
+
   it("lists every problem at once", () => {
     const draft = cookieDraft();
     draft.name = "";

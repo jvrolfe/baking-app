@@ -17,8 +17,9 @@ const DB_NAME = "baking-app";
 // 3: starter recipes refreshed (semi-sweet chocolate in the brown butter cookies).
 // 4: starter recipes refreshed (clearer equipment wording for the kit list).
 // 5: chewy caramels added to the starter recipes.
+// 6: starter recipes get their evening-before (make-ahead) steps.
 // Refreshing starters only swaps in their latest versions, so any later bump can reuse it.
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 
 let dbPromise: Promise<IDBPDatabase<BakingDB>> | null = null;
 
@@ -30,7 +31,7 @@ function db() {
     async upgrade(database, oldVersion, _newVersion, transaction) {
       if (oldVersion < 1) database.createObjectStore("recipes", { keyPath: "id" });
       if (oldVersion >= 1 && oldVersion < 2) await upgradeToSpoons(transaction);
-      if (oldVersion >= 1 && oldVersion < 5) await refreshStarters(transaction);
+      if (oldVersion >= 1 && oldVersion < 6) await refreshStarters(transaction);
     },
   });
   return dbPromise;

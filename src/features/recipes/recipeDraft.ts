@@ -39,6 +39,8 @@ export type RecipeDraft = {
   steps: StepDraft[];
   notes: string;
   tags: string; // comma-separated while editing
+  /** Step id the recipe can get up to the evening before; "" = none */
+  makeAheadUpTo: string;
 };
 
 const newId = () => crypto.randomUUID();
@@ -72,6 +74,7 @@ export function emptyDraft(): RecipeDraft {
     steps: [emptyStep()],
     notes: "",
     tags: "",
+    makeAheadUpTo: "",
   };
 }
 
@@ -118,6 +121,7 @@ export function recipeToDraft(recipe: Recipe): RecipeDraft {
     })),
     notes: recipe.notes ?? "",
     tags: recipe.tags.join(", "),
+    makeAheadUpTo: recipe.makeAhead?.upToStepId ?? "",
   };
 }
 
@@ -211,6 +215,8 @@ export function draftToRecipe(draft: RecipeDraft): DraftResult {
       steps,
       notes: draft.notes.trim() || undefined,
       tags,
+      // Only keep it if that step survived (wasn't a blank row we skipped)
+      ...(keptIds.has(draft.makeAheadUpTo) && { makeAhead: { upToStepId: draft.makeAheadUpTo } }),
     },
   };
 }

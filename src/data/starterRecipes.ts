@@ -27,6 +27,8 @@ function build(
   ingredients: I[],
   steps: S[],
   notes?: string,
+  /** Step number (1-based) the recipe can get up to the evening before */
+  makeAheadStep?: number,
 ): Recipe {
   const id = `starter-${slug}`;
   return {
@@ -35,6 +37,7 @@ function build(
     yield: { quantity: yieldQuantity, label: yieldLabel },
     tags,
     notes,
+    ...(makeAheadStep && { makeAhead: { upToStepId: `${id}-s${makeAheadStep}` } }),
     ingredients: ingredients.map(
       ([quantity, unit, item, note], i): Ingredient => ({
         id: `${id}-i${i + 1}`,
@@ -100,6 +103,7 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Cut into squares", 5, "a+"],
     ],
     "Yield and most step times are estimates.",
+    5, // evening before: everything up to the overnight chill
   ),
   build(
     "mini-star-cookies", "Mini star cookies", 30, "mini stars", ["cookies", "chocolate", "christmas"],
@@ -143,6 +147,7 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Pour into clean jars", 2, "a+"],
     ],
     "Keeps about 2 weeks in the fridge. Lovely as a gift in small jars.",
+    5, // evening before: all of it
   ),
   build(
     "crinkle-cookies", "Fudgy chocolate crinkle cookies", 8, "cookies", ["cookies", "chocolate", "brownie"],
@@ -169,6 +174,7 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Leave on the tray to cool and set", 20, "p"],
     ],
     "Basically a brownie in cookie form. Smaller cookies: check from 8 min. Doubles easily.",
+    3, // evening before: make the dough and chill it overnight
   ),
   build(
     "viennese-biscuits", "Viennese biscuit selection box", 30, "biscuits", ["biscuits", "chocolate", "christmas", "gifts"],
@@ -281,6 +287,7 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Move to a wire rack to cool completely", 20, "p"],
     ],
     "Dough keeps 3 days in the fridge, so it splits well across days. Keeps a week once baked.",
+    6, // evening before: make, roll and chill the dough
   ),
   build(
     "chewy-caramels", "Chewy caramels", 36, "caramels", ["caramel", "sweets", "gifts", "christmas"],
@@ -303,5 +310,6 @@ export const STARTER_RECIPES: Recipe[] = [
     "117 °C soft, 118–120 °C chewy (recommended), 120–121 °C firm. Butter and cream must be at room temperature; " +
       "if it separates, take off the heat, add 15–30 ml warm cream and whisk hard. Don't scrape the pan when pouring. " +
       "Sticky to cut? Freeze the slab 10 min and use a lightly greased knife. Keeps 2 weeks wrapped, a month in the fridge.",
+    7, // evening before: cook, pour and leave to cool overnight
   ),
 ];

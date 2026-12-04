@@ -13,6 +13,18 @@ describe("starter recipes", () => {
     }
   });
 
+  it("have make-ahead steps that exist, on the five recipes that can start the evening before", () => {
+    const withMakeAhead = STARTER_RECIPES.filter((r) => r.makeAhead);
+    expect(withMakeAhead.map((r) => r.id).sort()).toEqual([
+      "starter-biscoff-fudge",
+      "starter-chewy-caramels",
+      "starter-crinkle-cookies",
+      "starter-gingerbread",
+      "starter-salted-caramel",
+    ]);
+    for (const r of withMakeAhead) expect(r.steps.map((s) => s.id)).toContain(r.makeAhead!.upToStepId);
+  });
+
   it("can all be planned and shopped for together", () => {
     const asIs = STARTER_RECIPES.map((recipe) => ({ recipe, targetQuantity: recipe.yield.quantity }));
     const schedule = planBakes(asIs, { preheatMins: 15 });

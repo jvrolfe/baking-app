@@ -101,12 +101,31 @@ export function RecipeForm({ initial, onSave, onCancel }: Props) {
           number={index + 1}
           earlierSteps={draft.steps.slice(0, index)}
           onChange={(changes) => updateStep(step.id, changes)}
-          onRemove={() => update({ steps: removeStep(draft.steps, step.id) })}
+          onRemove={() =>
+            update({
+              steps: removeStep(draft.steps, step.id),
+              // Removing the evening-before step means nothing is made ahead any more.
+              ...(draft.makeAheadUpTo === step.id && { makeAheadUpTo: "" }),
+            })
+          }
         />
       ))}
       <button type="button" onClick={() => update({ steps: [...draft.steps, emptyStep(draft.steps.at(-1))] })}>
         + Add step
       </button>
+
+      <label className="make-ahead">
+        🌙 Can be started the evening before, up to:
+        <select value={draft.makeAheadUpTo} onChange={(e) => update({ makeAheadUpTo: e.target.value })}>
+          <option value="">No, it's all done on the day</option>
+          {draft.steps.map((step, index) => (
+            <option key={step.id} value={step.id}>
+              Step {index + 1}{step.instruction.trim() ? `: ${step.instruction.trim().slice(0, 40)}` : ""}
+            </option>
+          ))}
+        </select>
+        <span className="hint">That step, and everything it waits for, can happen the night before.</span>
+      </label>
 
       <h2>Extras</h2>
       <label>

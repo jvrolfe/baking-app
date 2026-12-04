@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { QuantityStepper } from "../../components/QuantityStepper";
+import { splitForEvening } from "../../domain/makeAhead";
 import { scaleIngredients, scaleSteps } from "../../domain/scaling";
 import type { Recipe, Step } from "../../domain/types";
 import { deleteRecipe, getRecipe } from "../../storage/recipeStore";
@@ -32,6 +33,9 @@ export function RecipeViewPage() {
   const isScaled = makes !== recipe.yield.quantity;
   const inBakeDay = bakeDay.choices.some((c) => c.recipeId === recipe.id);
   const totalMins = steps.reduce((sum, s) => sum + s.durationMins, 0);
+  // Which step numbers can happen the evening before, e.g. [1, 2, 3]
+  const eveningIds = new Set(splitForEvening(recipe).evening?.steps.map((s) => s.id) ?? []);
+  const eveningNumbers = recipe.steps.flatMap((s, i) => (eveningIds.has(s.id) ? [i + 1] : []));
 
   async function handleDelete() {
     if (!recipe || !window.confirm(`Delete "${recipe.name}"? This can't be undone.`)) return;
@@ -57,6 +61,13 @@ export function RecipeViewPage() {
           ))}
         </div>
         <p className="muted">⏱ about {formatDuration(totalMins)} of steps in total</p>
+        {eveningNumbers.length > 0 && (
+          <p className="chip evening-chip">
+            🌙 {eveningNumbers.length === recipe.steps.length
+              ? "Can all be made the evening before"
+              : `Steps ${eveningNumbers.join(", ")} can be done the evening before`}
+          </p>
+        )}
       </header>
 
       <section className="card">
@@ -84,7 +95,8 @@ export function RecipeViewPage() {
       <h2>Method {isScaled && <span className="chip accent">times adjusted</span>}</h2>
       <ol className="steps">
         {steps.map((step, index) => (
-          <li key={step.id}>
+          <li key={step.id} className={eveningIds.has(step.id) ? "evening-step" : ""}>
+            {eveningIds.has(step.id) && "🌙 "}
             {step.instruction}
             <div className="muted">
               {step.ovenTempC !== undefined ? "🔥" : step.kind === "active" ? "🙌" : "⏳"}{" "}

@@ -1,26 +1,14 @@
-// The day planner: turns the bake day into a timed schedule with clock times.
+// The planner: turns the bake day into timed schedules with clock times.
+// If any bakes start the evening before, there are two sessions: 🌙 evening and ☀️ the day.
 import { Link } from "react-router";
 import { kitForDay } from "../../domain/equipment";
+import { planWithEvening, type Session } from "../../domain/makeAhead";
 import { scaleFactor } from "../../domain/scaling";
-import { planBakes, shiftSchedule, type ScheduledItem } from "../../domain/scheduler";
+import { shiftSchedule, type ScheduledItem } from "../../domain/scheduler";
 import { formatDuration } from "../recipes/format";
 import { recipeEmoji } from "../recipes/emoji";
+import { COLOURS, Gantt, KitCard, OVEN_COLOUR, Timeline, toClock, toMins } from "./planParts";
 import { useChosenBakes } from "./useChosenBakes";
-
-// A soft colour per bake, so you can follow each one down the timeline.
-const COLOURS = ["#ffb3c7", "#b8e0d2", "#ffd6a5", "#cdb4db", "#a2d2ff", "#fdffb6", "#caffbf", "#ffc6ff", "#bde0fe"];
-const OVEN_COLOUR = "#ff9e7a";
-
-/** "09:30" → 570 minutes after midnight */
-const toMins = (hhmm: string) => {
-  const [h, m] = hhmm.split(":").map(Number);
-  return (h || 0) * 60 + (m || 0);
-};
-/** 570 → "09:30". Wraps past midnight. */
-const toClock = (mins: number) => {
-  const m = ((Math.round(mins) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-};
 
 export function PlannerPage() {
   const { bakes, bakeDay, update } = useChosenBakes();
@@ -35,23 +23,42 @@ export function PlannerPage() {
       </p>
     );
 
-  // Plan from minute 0, then slide the whole thing to the chosen start or finish time.
-  const raw = planBakes(bakes, { preheatMins: settings.preheatMins, ovenTrays: settings.ovenTrays });
-  const offset =
-    settings.mode === "start" ? toMins(settings.time) : toMins(settings.time) - raw.totalMins;
-  const schedule = shiftSchedule(raw, offset);
-  const startMins = offset;
-  const endMins = offset + raw.totalMins;
-  const handsOnMins = raw.items.filter((i) => i.kind === "active").reduce((s, i) => s + i.end - i.start, 0);
-
-  const kit = kitForDay(raw.items, bakes.map((b) => scaleFactor(b.recipe, b.targetQuantity)), settings.ovenTrays);
+  const options = { preheatMins: settings.preheatMins, ovenTrays: settings.ovenTrays };
+  const plan = planWithEvening(bakes, options);
 
   const done = new Set(bakeDay.done);
   const toggleDone = (key: string) =>
     update({ done: done.has(key) ? bakeDay.done.filter((k) => k !== key) : [...bakeDay.done, key] });
 
-  const colourOf = (item: ScheduledItem) => (item.bakeIndex < 0 ? OVEN_COLOUR : COLOURS[item.bakeIndex % COLOURS.length]);
-  const emojiOf = (item: ScheduledItem) => (item.bakeIndex < 0 ? "🔥" : recipeEmoji(bakes[item.bakeIndex].recipe));
+  // Colours and emoji follow the chosen bake, so the fudge is the same colour in both sessions.
+  const lookups = (session: Session) => ({
+    colourOf: (item: ScheduledItem) =>
+      item.bakeIndex < 0 ? OVEN_COLOUR : COLOURS[session.origin[item.bakeIndex] % COLOURS.length],
+    emojiOf: (item: ScheduledItem) =>
+      item.bakeIndex < 0 ? "🔥" : recipeEmoji(bakes[session.origin[item.bakeIndex]].recipe),
+  });
+  const kitFor = (session: Session) =>
+    kitForDay(
+      session.schedule.items,
+      session.origin.map((i) => scaleFactor(bakes[i].recipe, bakes[i].targetQuantity)),
+      settings.ovenTrays,
+    );
+
+  // The day: from a start time, or backwards from a ready-by time.
+  const dayRaw = plan.day.schedule;
+  const dayOffset = settings.mode === "start" ? toMins(settings.time) : toMins(settings.time) - dayRaw.totalMins;
+  const day = shiftSchedule(dayRaw, dayOffset);
+  const dayHandsOn = dayRaw.items.filter((i) => i.kind === "active").reduce((s, i) => s + i.end - i.start, 0);
+
+  const numberInput = (value: number, min: number, onChange: (n: number) => void) => (
+    <input
+      type="number"
+      className="short"
+      min={min}
+      value={value}
+      onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))}
+    />
+  );
 
   return (
     <>
@@ -60,6 +67,55 @@ export function PlannerPage() {
       </header>
 
       <section className="card planner-settings">
+        <div className="row">
+          <label className="muted">Preheat {numberInput(settings.preheatMins, 0, (n) => setSettings({ preheatMins: n }))} min</label>
+          <label className="muted">Oven fits {numberInput(settings.ovenTrays, 1, (n) => setSettings({ ovenTrays: n }))} trays</label>
+        </div>
+      </section>
+
+      <div className="legend">
+        {bakes.map((b, i) => (
+          <span key={b.recipe.id} className="chip" style={{ background: COLOURS[i % COLOURS.length] }}>
+            {recipeEmoji(b.recipe)} {b.recipe.name}
+            {b.evening && " 🌙"}
+          </span>
+        ))}
+      </div>
+
+      {plan.evening && (() => {
+        const evening = plan.evening;
+        const start = toMins(settings.eveningStart);
+        const shifted = shiftSchedule(evening.schedule, start);
+        const handsOn = evening.schedule.items.filter((i) => i.kind === "active").reduce((s, i) => s + i.end - i.start, 0);
+        return (
+          <section className="session evening">
+            <h2 className="session-head">🌙 The evening before</h2>
+            <div className="row">
+              <label className="muted">
+                Start at{" "}
+                <input type="time" value={settings.eveningStart} onChange={(e) => setSettings({ eveningStart: e.target.value })} />
+              </label>
+            </div>
+            <section className="summary">
+              <div><strong>{toClock(start)}</strong><span>start</span></div>
+              <div><strong>{toClock(start + evening.doneBy)}</strong><span>done for the night</span></div>
+              <div><strong>{formatDuration(handsOn)}</strong><span>hands-on</span></div>
+            </section>
+            <KitCard kit={kitFor(evening)} title="Kit for the evening" />
+            <Timeline
+              items={shifted.items}
+              done={done}
+              keyPrefix="eve:"
+              onToggle={toggleDone}
+              overnight={evening.overnight}
+              {...lookups(evening)}
+            />
+          </section>
+        );
+      })()}
+
+      <section className="session">
+        {plan.evening && <h2 className="session-head">☀️ Bake day</h2>}
         <div className="segmented">
           <button type="button" className={settings.mode === "start" ? "on" : ""} onClick={() => setSettings({ mode: "start" })}>
             Start at
@@ -67,157 +123,25 @@ export function PlannerPage() {
           <button type="button" className={settings.mode === "readyBy" ? "on" : ""} onClick={() => setSettings({ mode: "readyBy" })}>
             All ready by
           </button>
-        </div>
-        <div className="row">
-          <input type="time" value={settings.time} onChange={(e) => setSettings({ time: e.target.value })} />
-          <label className="muted">
-            Preheat{" "}
-            <input
-              type="number"
-              className="short"
-              min={0}
-              value={settings.preheatMins}
-              onChange={(e) => setSettings({ preheatMins: Math.max(0, Number(e.target.value) || 0) })}
-            />{" "}
-            min
-          </label>
-          <label className="muted">
-            Oven fits{" "}
-            <input
-              type="number"
-              className="short"
-              min={1}
-              value={settings.ovenTrays}
-              onChange={(e) => setSettings({ ovenTrays: Math.max(1, Number(e.target.value) || 1) })}
-            />{" "}
-            trays
-          </label>
-        </div>
+        </div>{" "}
+        <input type="time" value={settings.time} onChange={(e) => setSettings({ time: e.target.value })} />
+
+        {dayRaw.items.length === 0 ? (
+          <p className="empty">Nothing left for the day: it's all done the evening before! 🎉</p>
+        ) : (
+          <>
+            <section className="summary">
+              <div><strong>{toClock(dayOffset)}</strong><span>start</span></div>
+              <div><strong>{toClock(dayOffset + dayRaw.totalMins)}</strong><span>all done</span></div>
+              <div><strong>{formatDuration(dayHandsOn)}</strong><span>hands-on</span></div>
+            </section>
+            <KitCard kit={kitFor(plan.day)} title="Kit for the day" />
+            <Gantt items={day.items} start={dayOffset} total={dayRaw.totalMins} colourOf={lookups(plan.day).colourOf} />
+            <Timeline items={day.items} done={done} keyPrefix="day:" onToggle={toggleDone} {...lookups(plan.day)} />
+          </>
+        )}
       </section>
-
-      <section className="summary">
-        <div><strong>{toClock(startMins)}</strong><span>start</span></div>
-        <div><strong>{toClock(endMins)}</strong><span>all done</span></div>
-        <div><strong>{formatDuration(handsOnMins)}</strong><span>hands-on</span></div>
-      </section>
-
-      <div className="legend">
-        {bakes.map((b, i) => (
-          <span key={b.recipe.id} className="chip" style={{ background: COLOURS[i % COLOURS.length] }}>
-            {recipeEmoji(b.recipe)} {b.recipe.name}
-          </span>
-        ))}
-      </div>
-
-      <KitCard kit={kit} />
-
-      <Gantt items={schedule.items} start={startMins} total={raw.totalMins} colourOf={colourOf} />
-
-      <ol className="timeline">
-        {schedule.items.map((item) => (
-          <li key={item.key} className={done.has(item.key) ? "done" : ""}>
-            <button type="button" className="timeline-item" onClick={() => toggleDone(item.key)}>
-              <span className="time">{toClock(item.start)}</span>
-              <span className="dot" style={{ background: colourOf(item) }}>{emojiOf(item)}</span>
-              <span className="what">
-                <span className="label">{item.label}</span>
-                <span className="muted small-text">
-                  {item.recipeName} · {formatDuration(item.end - item.start)} ·{" "}
-                  {item.ovenTempC !== undefined
-                    ? `🔥 ${item.ovenTempC} °C`
-                    : item.kind === "active"
-                      ? "🙌 hands-on"
-                      : "⏳ waiting"}{" "}
-                  · until {toClock(item.end)}
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ol>
       <p className="center muted small-text">Tap a step to tick it off as you go.</p>
     </>
-  );
-}
-
-/** What to get out before you start, with how many of each you'll have in use at once. */
-function KitCard({ kit }: { kit: ReturnType<typeof kitForDay> }) {
-  return (
-    <details className="card kit" open>
-      <summary>
-        <strong>🧰 Kit for the day</strong> <span className="muted small-text">a rough guide, read from the steps</span>
-      </summary>
-      <ul className="kit-list">
-        {kit.map((line) => (
-          <li key={line.equipment.id} title={line.recipes.join(", ")}>
-            <span className="kit-emoji">{line.equipment.emoji}</span>
-            <span>
-              <strong>
-                {line.needed} {line.needed === 1 ? line.equipment.name : line.equipment.plural}
-              </strong>
-              {line.note && <span className="muted small-text">{line.note}</span>}
-              {line.withoutWashingUp > line.needed && (
-                <span className="muted small-text">or {line.withoutWashingUp} if you don't wash up as you go</span>
-              )}
-            </span>
-          </li>
-        ))}
-        <li>
-          <span className="kit-emoji">⚖️</span>
-          <span>
-            <strong>Basics</strong>
-            <span className="muted small-text">scales, measuring spoons, spatula, baking paper</span>
-          </span>
-        </li>
-      </ul>
-    </details>
-  );
-}
-
-/** A small bar chart: one lane per bake (plus the oven), bars where each step happens. */
-function Gantt({
-  items,
-  start,
-  total,
-  colourOf,
-}: {
-  items: ScheduledItem[];
-  start: number;
-  total: number;
-  colourOf: (i: ScheduledItem) => string;
-}) {
-  if (total === 0) return null;
-  const lanes = [...new Set(items.map((i) => i.bakeIndex))].sort((a, b) => a - b);
-  // Hour marks along the top
-  const firstHour = Math.ceil(start / 60) * 60;
-  const hours: number[] = [];
-  for (let h = firstHour; h <= start + total; h += 60) hours.push(h);
-
-  return (
-    <div className="gantt" aria-hidden="true">
-      <div className="gantt-hours">
-        {hours.map((h) => (
-          <span key={h} style={{ left: `${((h - start) / total) * 100}%` }}>{toClock(h).slice(0, 2)}</span>
-        ))}
-      </div>
-      {lanes.map((lane) => (
-        <div key={lane} className="gantt-lane">
-          {items
-            .filter((i) => i.bakeIndex === lane)
-            .map((i) => (
-              <span
-                key={i.key}
-                className={`gantt-bar ${i.kind}`}
-                title={i.label}
-                style={{
-                  left: `${((i.start - start) / total) * 100}%`,
-                  width: `${Math.max(((i.end - i.start) / total) * 100, 0.8)}%`,
-                  background: colourOf(i),
-                }}
-              />
-            ))}
-        </div>
-      ))}
-    </div>
   );
 }

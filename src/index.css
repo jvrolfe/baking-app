@@ -698,3 +698,81 @@ button:active,
 .kit-emoji {
   font-size: 1.6rem;
 }
+
+/* Evening before */
+.evening-toggle {
+  display: block;
+  margin-top: 0.5rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  background: white;
+  border-color: #cdc3f0;
+  color: #5b4b9a;
+}
+
+.evening-toggle.on {
+  background: #3d3466;
+  border-color: #3d3466;
+  color: #fff6d6;
+}
+
+.session {
+  margin-bottom: 1.5rem;
+}
+
+.session-head {
+  margin-top: 1.5rem;
+}
+
+/* The evening session gets a cosy night-time card */
+.session.evening {
+  background: linear-gradient(180deg, #3d3466, #57498c);
+  color: #fff6d6;
+  border-radius: var(--radius);
+  padding: 0.5rem 1rem 1rem;
+}
+
+.session.evening .session-head,
+.session.evening .muted {
+  color: #e9e1ff;
+}
+
+.session.evening .summary div {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.session.evening .summary span {
+  color: #e9e1ff;
+}
+
+.session.evening .card,
+.session.evening .timeline-item {
+  color: var(--text);
+}
+
+.session.evening .card .muted,
+.session.evening .timeline-item .muted {
+  color: var(--muted);
+}
+
+.evening-chip {
+  background: #e9e1ff;
+  color: #3d3466;
+  display: inline-block;
+}
+
+.evening-step {
+  color: #57498c;
+}
+
+.make-ahead select {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+}
+
+.make-ahead {
+  display: block;
+  margin: 1rem 0;
+  font-weight: 700;
+}

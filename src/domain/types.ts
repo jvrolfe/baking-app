@@ -53,6 +53,11 @@ export type Recipe = {
   steps: Step[];
   notes?: string;
   tags: string[];
+  /**
+   * How far the recipe can get the evening before: that step, plus every step it waits for.
+   * Missing = it all happens on the day.
+   */
+  makeAhead?: { upToStepId: string };
 };
 
 /** A recipe and how many you want to make of it, e.g. 36 cookies. Used by the shopping list and planner. */

@@ -4,13 +4,19 @@
 
 import { useEffect, useState } from "react";
 
-export type BakeDayChoice = { recipeId: string; quantity: number };
+export type BakeDayChoice = {
+  recipeId: string;
+  quantity: number;
+  /** Start this bake the evening before (only offered for recipes with a make-ahead step) */
+  evening?: boolean;
+};
 
 export type PlannerSettings = {
   mode: "start" | "readyBy";
   time: string; // "HH:MM"
   preheatMins: number;
   ovenTrays: number; // how many trays fit in the oven at once
+  eveningStart: string; // "HH:MM" for the evening-before session
 };
 
 export type BakeDayState = {
@@ -26,7 +32,7 @@ const DEFAULT_STATE: BakeDayState = {
   choices: [],
   ticked: [],
   done: [],
-  planner: { mode: "start", time: "09:00", preheatMins: 15, ovenTrays: 2 },
+  planner: { mode: "start", time: "09:00", preheatMins: 15, ovenTrays: 2, eveningStart: "19:00" },
 };
 
 function load(): BakeDayState {

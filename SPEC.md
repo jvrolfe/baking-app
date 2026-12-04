@@ -55,6 +55,7 @@ Build and test one feature at a time, in the order above. The day planner is the
 - **Sharing the oven:** bakes at the same temperature can share the oven at the same time. Different temperatures can't overlap.
 - **Step times scale with batch size, but not linearly:** time × factor^exponent. Each step is "same time" (0), "a bit longer" (0.3, the default: a double batch ≈ +23%) or "a lot longer" for per-item work like scooping or piping (0.7: double ≈ +62%).
 - **Butter is always salted butter:** any plain butter (unsalted, soft, cubed…) goes on the shopping list as salted butter. Standing swaps like this live in `ALWAYS_BUY_AS` in `src/domain/shopping.ts`.
+- **Evening before:** a recipe can name a step it can get up to the night before (that step plus everything it waits for). On the Bake day page those recipes get a 🌙 toggle; the planner then plans a short evening session (long final chills are "leave overnight", not counted towards bedtime) and a day that carries on from there.
 - **Step order:** steps don't have to run in sequence. Each step lists the steps that must finish before it can start. By default a new step comes after the previous one, so simple recipes need no extra input.
 
 ## Data model

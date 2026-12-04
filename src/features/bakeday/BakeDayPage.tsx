@@ -32,6 +32,10 @@ export function BakeDayPage() {
     update({ choices: bakeDay.choices.map((c) => (c.recipeId === id ? { ...c, quantity } : c)) });
   }
 
+  function toggleEvening(id: string) {
+    update({ choices: bakeDay.choices.map((c) => (c.recipeId === id ? { ...c, evening: !c.evening } : c)) });
+  }
+
   const count = bakeDay.choices.length;
 
   return (
@@ -45,6 +49,7 @@ export function BakeDayPage() {
         {recipes.map((r) => {
           const quantity = quantityOf(r.id);
           const chosen = quantity !== undefined;
+          const evening = !!bakeDay.choices.find((c) => c.recipeId === r.id)?.evening;
           return (
             <li key={r.id} className={`pick card ${chosen ? "chosen" : ""}`}>
               <button type="button" className="pick-toggle" onClick={() => toggle(r.id, r.yield.quantity)}>
@@ -54,6 +59,16 @@ export function BakeDayPage() {
               </button>
               {chosen && (
                 <QuantityStepper value={quantity} onChange={(q) => setQuantity(r.id, q)} label={r.yield.label} />
+              )}
+              {chosen && r.makeAhead && (
+                <button
+                  type="button"
+                  className={`evening-toggle ${evening ? "on" : ""}`}
+                  aria-pressed={evening}
+                  onClick={() => toggleEvening(r.id)}
+                >
+                  {evening ? "🌙 Starting the evening before" : "🌙 Start the evening before?"}
+                </button>
               )}
             </li>
           );
