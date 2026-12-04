@@ -114,6 +114,19 @@ export function toBaseAmount(quantity: number, unit: EntryUnit, item: string): A
   return { ...amount, quantity: roundTo(amount.quantity, places) };
 }
 
+/**
+ * Turn an old-style spoon amount stored as ml back into spoons: 2.5 ml → ½ tsp, 15 ml → 1 tbsp.
+ * Recipes saved before 4 Dec 2026 stored tsp/tbsp as ml. Only small amounts in ¼-teaspoon
+ * steps (1.25 ml) are treated as spoons; anything else is left as real ml.
+ */
+export function mlToSpoons(amount: Amount): Amount {
+  const { quantity, unit } = amount;
+  const isQuarterTeaspoons = Math.abs(quantity / 1.25 - Math.round(quantity / 1.25)) < 0.001;
+  if (unit !== "ml" || quantity > 15 || !isQuarterTeaspoons) return amount;
+  if (quantity === 15) return { quantity: 1, unit: "tbsp" };
+  return { quantity: quantity / 5, unit: "tsp" };
+}
+
 /** °F to °C, rounded to the nearest 5 °C, which is how oven dials work (350 °F → 175 °C). */
 export function fahrenheitToCelsius(f: number): number {
   return Math.round(((f - 32) * 5) / 9 / 5) * 5;

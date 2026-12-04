@@ -4,6 +4,7 @@ import {
   fahrenheitToCelsius,
   formatAmount,
   formatTeaspoonsAsSpoons,
+  mlToSpoons,
   parseQuantity,
   toBaseAmount,
 } from "./units";
@@ -45,6 +46,21 @@ describe("cupsToAmount", () => {
 
   it("converts liquids to ml", () => {
     expect(cupsToAmount(1, "milk")).toEqual({ quantity: 240, unit: "ml" });
+  });
+});
+
+describe("mlToSpoons", () => {
+  it("turns old spoon-sized ml amounts back into spoons", () => {
+    expect(mlToSpoons({ quantity: 1.25, unit: "ml" })).toEqual({ quantity: 0.25, unit: "tsp" });
+    expect(mlToSpoons({ quantity: 2.5, unit: "ml" })).toEqual({ quantity: 0.5, unit: "tsp" });
+    expect(mlToSpoons({ quantity: 7.5, unit: "ml" })).toEqual({ quantity: 1.5, unit: "tsp" });
+    expect(mlToSpoons({ quantity: 15, unit: "ml" })).toEqual({ quantity: 1, unit: "tbsp" });
+  });
+
+  it("leaves real ml and other units alone", () => {
+    expect(mlToSpoons({ quantity: 200, unit: "ml" })).toEqual({ quantity: 200, unit: "ml" });
+    expect(mlToSpoons({ quantity: 3, unit: "ml" })).toEqual({ quantity: 3, unit: "ml" });
+    expect(mlToSpoons({ quantity: 5, unit: "g" })).toEqual({ quantity: 5, unit: "g" });
   });
 });
 
