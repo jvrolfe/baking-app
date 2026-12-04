@@ -1,0 +1,11 @@
+{
+  "name": "Baking App",
+  "short_name": "Baking",
+  "description": "Recipes, scaling, shopping lists and a bake day planner",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8f0",
+  "theme_color": "#ff8fab",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
