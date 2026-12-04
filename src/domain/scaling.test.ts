@@ -49,6 +49,12 @@ describe("roundAmount", () => {
     expect(roundAmount({ quantity: 212, unit: "ml" }).quantity).toBe(210);
   });
 
+  it("rounds spoons to measurable fractions", () => {
+    expect(roundAmount({ quantity: 0.375, unit: "tsp" }).quantity).toBe(0.5);
+    expect(roundAmount({ quantity: 0.1, unit: "tsp" }).quantity).toBe(0.25);
+    expect(roundAmount({ quantity: 1.6, unit: "tbsp" }).quantity).toBe(1.5);
+  });
+
   it("rounds grams by size", () => {
     expect(roundAmount({ quantity: 3.2, unit: "g" }).quantity).toBe(3);
     expect(roundAmount({ quantity: 42.6, unit: "g" }).quantity).toBe(43);

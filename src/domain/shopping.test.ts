@@ -59,6 +59,16 @@ describe("buildShoppingList", () => {
     expect(salt?.alsoUnmeasured).toBe(true);
   });
 
+  it("adds teaspoons and tablespoons of the same thing together", () => {
+    const a = recipe("A", 1, [{ item: "ground ginger", amount: { quantity: 1, unit: "tbsp" } }]);
+    const b = recipe("B", 1, [{ item: "ground ginger", amount: { quantity: 1.5, unit: "tsp" } }]);
+    const list = buildShoppingList([
+      { recipe: a, targetQuantity: 1 },
+      { recipe: b, targetQuantity: 1 },
+    ]);
+    expect(list[0].totals).toEqual([{ unit: "tsp", quantity: 4.5 }]);
+  });
+
   it("sorts lines alphabetically", () => {
     const list = buildShoppingList([{ recipe: cookies, targetQuantity: 16 }]);
     expect(list.map((l) => l.item)).toEqual(["eggs", "Plain flour", "salt"]);

@@ -1,9 +1,9 @@
 // The recipe data model. See SPEC.md ("Data model") for the reasoning.
-// Everything here is stored in metric base units only: g, ml, or a plain count.
-// kg and l only appear when we format numbers for display.
+// Amounts are stored in g, ml, tsp, tbsp or a plain count. Spoons are kept as written
+// (not turned into ml). kg and l only appear when we format numbers for display.
 
 /** The only units we ever store. */
-export type Unit = "g" | "ml" | "count";
+export type Unit = "g" | "ml" | "tsp" | "tbsp" | "count";
 
 export type Amount = {
   quantity: number;

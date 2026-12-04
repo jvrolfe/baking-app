@@ -37,10 +37,10 @@ Build and test one feature at a time, in the order above. The day planner is the
 
 ## Conventions
 
-- Always metric, no exceptions. Use only g, kg, ml, l and °C everywhere: storage, display, scaling, shopping lists and the planner.
+- Always metric, plus spoons. Use only g, kg, ml, l, tsp, tbsp and °C everywhere: storage, display, scaling, shopping lists and the planner.
 - Never use or show cups, oz, lb, fl oz, sticks or °F.
 - If a recipe is entered with imperial or US units, convert it to metric on entry and store only the metric values.
-- Teaspoons and tablespoons are stored as ml (1 tsp = 5 ml, 1 tbsp = 15 ml).
+- Teaspoons and tablespoons are kept as tsp/tbsp, not converted to ml (changed 4 Dec 2026). Scaling rounds to ¼ tsp / ½ tbsp; the shopping list adds tsp and tbsp of the same item together.
 - Countable items (eggs, vanilla pods) stay as whole counts.
 - UK spelling.
 - Unit tests for scaling, unit conversion, list merging and the scheduler.
@@ -76,7 +76,7 @@ type Ingredient = {
   note?: string;          // free text, e.g. "a pinch", "softened"
 };
 
-type Amount = { quantity: number; unit: "g" | "ml" | "count" }; // base units only; kg/l are display-only
+type Amount = { quantity: number; unit: "g" | "ml" | "tsp" | "tbsp" | "count" }; // kg/l are display-only
 
 type Step = {
   id: string;

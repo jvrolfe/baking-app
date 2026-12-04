@@ -46,5 +46,15 @@ export function buildShoppingList(choices: BakeChoice[]): ShoppingLine[] {
     }
   }
 
+  // tsp and tbsp of the same thing: add them up as teaspoons (1 tbsp = 3 tsp).
+  for (const line of lines.values()) {
+    const tsp = line.totals.find((t) => t.unit === "tsp");
+    const tbsp = line.totals.find((t) => t.unit === "tbsp");
+    if (tsp && tbsp) {
+      tsp.quantity = Math.round((tsp.quantity + tbsp.quantity * 3) * 100) / 100;
+      line.totals = line.totals.filter((t) => t !== tbsp);
+    }
+  }
+
   return [...lines.values()].sort((a, b) => a.item.localeCompare(b.item, "en-GB"));
 }

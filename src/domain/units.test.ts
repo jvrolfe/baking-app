@@ -3,6 +3,7 @@ import {
   cupsToAmount,
   fahrenheitToCelsius,
   formatAmount,
+  formatTeaspoonsAsSpoons,
   parseQuantity,
   toBaseAmount,
 } from "./units";
@@ -18,10 +19,10 @@ describe("toBaseAmount", () => {
     expect(toBaseAmount(0.5, "l", "milk")).toEqual({ quantity: 500, unit: "ml" });
   });
 
-  it("stores spoons as ml", () => {
-    expect(toBaseAmount(1, "tsp", "vanilla extract")).toEqual({ quantity: 5, unit: "ml" });
-    expect(toBaseAmount(2, "tbsp", "milk")).toEqual({ quantity: 30, unit: "ml" });
-    expect(toBaseAmount(0.5, "tsp", "salt")).toEqual({ quantity: 2.5, unit: "ml" });
+  it("keeps spoons as spoons", () => {
+    expect(toBaseAmount(1, "tsp", "vanilla extract")).toEqual({ quantity: 1, unit: "tsp" });
+    expect(toBaseAmount(2, "tbsp", "milk")).toEqual({ quantity: 2, unit: "tbsp" });
+    expect(toBaseAmount(0.25, "tsp", "salt")).toEqual({ quantity: 0.25, unit: "tsp" });
   });
 
   it("converts imperial weights and volumes, rounded to 1 decimal place", () => {
@@ -81,6 +82,18 @@ describe("formatAmount", () => {
   it("switches to kg and l from 1000 upwards", () => {
     expect(formatAmount({ quantity: 1000, unit: "g" })).toBe("1 kg");
     expect(formatAmount({ quantity: 1250, unit: "ml" })).toBe("1.25 l");
+  });
+
+  it("shows spoons with fractions", () => {
+    expect(formatAmount({ quantity: 0.25, unit: "tsp" })).toBe("¼ tsp");
+    expect(formatAmount({ quantity: 1.5, unit: "tsp" })).toBe("1½ tsp");
+    expect(formatAmount({ quantity: 2, unit: "tbsp" })).toBe("2 tbsp");
+  });
+
+  it("shows added-up teaspoons as tablespoons plus teaspoons", () => {
+    expect(formatTeaspoonsAsSpoons(0.75)).toBe("¾ tsp");
+    expect(formatTeaspoonsAsSpoons(3)).toBe("1 tbsp");
+    expect(formatTeaspoonsAsSpoons(4.5)).toBe("1 tbsp + 1½ tsp");
   });
 
   it("shows counts as plain numbers", () => {

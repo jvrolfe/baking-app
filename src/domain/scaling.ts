@@ -11,13 +11,18 @@ function roundToStep(value: number, step: number): number {
 /**
  * Round a scaled amount to something practical:
  * - counts (eggs, vanilla pods): nearest half, never below half if there was any
- * - ml: quarter-teaspoons (1.25 ml) when tiny, half-teaspoons (2.5 ml) up to a tablespoon-ish, then 5 ml
+ * - tsp: nearest ¼ tsp; tbsp: nearest ½ tbsp (never below that)
+ * - ml: 1.25 ml steps when tiny, half-teaspoons (2.5 ml) up to a tablespoon-ish, then 5 ml
  * - g: half grams when tiny (yeast, salt), whole grams under 100 g, then nearest 5 g
  */
 export function roundAmount(amount: Amount): Amount {
   const { quantity, unit } = amount;
   let rounded: number;
   if (unit === "count") {
+    rounded = Math.max(0.5, roundToStep(quantity, 0.5));
+  } else if (unit === "tsp") {
+    rounded = Math.max(0.25, roundToStep(quantity, 0.25));
+  } else if (unit === "tbsp") {
     rounded = Math.max(0.5, roundToStep(quantity, 0.5));
   } else if (unit === "ml") {
     if (quantity < 5) rounded = Math.max(1.25, roundToStep(quantity, 1.25));

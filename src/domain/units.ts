@@ -1,10 +1,10 @@
 // Unit handling: converting whatever a recipe was written in into our stored
-// base units (g, ml, count), and formatting stored amounts for display.
+// units (g, ml, tsp, tbsp, count), and formatting stored amounts for display.
 // Imperial/US units are only ever accepted on entry. They're never stored or shown.
 
 import type { Amount } from "./types";
 
-/** Metric units you can type into the recipe form. */
+/** Units you can type into the recipe form that are stored as they are (kg/l become g/ml). */
 export const METRIC_ENTRY_UNITS = ["g", "kg", "ml", "l", "tsp", "tbsp", "count"] as const;
 /** US/imperial units accepted on entry, converted straight to metric on save. */
 export const IMPERIAL_ENTRY_UNITS = ["cup", "oz", "lb", "fl oz", "stick"] as const;
@@ -91,9 +91,9 @@ export function toBaseAmount(quantity: number, unit: EntryUnit, item: string): A
       case "l":
         return { quantity: quantity * 1000, unit: "ml" };
       case "tsp":
-        return { quantity: quantity * 5, unit: "ml" };
+        return { quantity, unit: "tsp" }; // spoons are kept as written
       case "tbsp":
-        return { quantity: quantity * 15, unit: "ml" };
+        return { quantity, unit: "tbsp" };
       case "count":
         return { quantity, unit: "count" };
       case "oz":
@@ -109,7 +109,9 @@ export function toBaseAmount(quantity: number, unit: EntryUnit, item: string): A
     }
   })();
   // Conversions produce things like 28.349999; one decimal place is plenty for storage.
-  return { ...amount, quantity: roundTo(amount.quantity, 1) };
+  // Spoons keep two, so ¼ tsp stays 0.25.
+  const places = amount.unit === "tsp" || amount.unit === "tbsp" ? 2 : 1;
+  return { ...amount, quantity: roundTo(amount.quantity, places) };
 }
 
 /** °F to °C, rounded to the nearest 5 °C, which is how oven dials work (350 °F → 175 °C). */
@@ -141,10 +143,33 @@ export function formatNumber(value: number): string {
   return value.toLocaleString("en-GB", { maximumFractionDigits: 2 });
 }
 
+const FRACTIONS: Record<number, string> = { 0.25: "¼", 0.5: "½", 0.75: "¾" };
+
+/** 1.5 → "1½", 0.25 → "¼". Falls back to decimals for anything that isn't a quarter. */
+export function formatSpoonNumber(value: number): string {
+  const whole = Math.floor(value);
+  const fraction = FRACTIONS[Math.round((value - whole) * 100) / 100];
+  if (value - whole < 0.001) return String(whole);
+  if (!fraction) return formatNumber(value);
+  return whole === 0 ? fraction : `${whole}${fraction}`;
+}
+
+/**
+ * Teaspoons as spoons you'd actually use: 4 tsp → "1 tbsp + 1 tsp", 1.5 tsp → "1½ tsp".
+ * Used where tsp and tbsp have been added together (the shopping list).
+ */
+export function formatTeaspoonsAsSpoons(tsp: number): string {
+  const tbsp = Math.floor(tsp / 3 + 0.001);
+  const rest = Math.round((tsp - tbsp * 3) * 100) / 100;
+  if (tbsp === 0) return `${formatSpoonNumber(rest)} tsp`;
+  return rest > 0 ? `${tbsp} tbsp + ${formatSpoonNumber(rest)} tsp` : `${tbsp} tbsp`;
+}
+
 /** Format a stored amount for display, switching to kg / l from 1000 g / ml upwards. */
 export function formatAmount(amount: Amount): string {
   const { quantity, unit } = amount;
   if (unit === "count") return formatNumber(quantity);
+  if (unit === "tsp" || unit === "tbsp") return `${formatSpoonNumber(quantity)} ${unit}`;
   if (quantity >= 1000) return `${formatNumber(quantity / 1000)} ${unit === "g" ? "kg" : "l"}`;
   return `${formatNumber(quantity)} ${unit}`;
 }

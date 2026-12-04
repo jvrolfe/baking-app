@@ -1,11 +1,14 @@
 // The merged shopping list for the bake day, with big tick-off buttons for the shop.
 import { Link } from "react-router";
 import { buildShoppingList, type ShoppingLine } from "../../domain/shopping";
-import { formatAmount } from "../../domain/units";
+import { formatAmount, formatTeaspoonsAsSpoons } from "../../domain/units";
 import { useChosenBakes } from "./useChosenBakes";
 
 function lineText(line: ShoppingLine): string {
-  const amounts = line.totals.map((t) => formatAmount({ quantity: t.quantity, unit: t.unit }));
+  // Teaspoon totals show as real spoons: 4 tsp → "1 tbsp + 1 tsp"
+  const amounts = line.totals.map((t) =>
+    t.unit === "tsp" ? formatTeaspoonsAsSpoons(t.quantity) : formatAmount({ quantity: t.quantity, unit: t.unit }),
+  );
   if (line.totals.length === 0) return line.item;
   const amountText = amounts.join(" + ");
   return `${amountText} ${line.item}${line.alsoUnmeasured ? " (+ a little extra)" : ""}`;
