@@ -1,9 +1,12 @@
-/* Minimal base styles. The proper kitchen-friendly design (big text, big buttons) comes in the polish step. */
+/* Basic, phone-friendly styles. The proper kitchen design (bigger text and buttons) comes in the polish step. */
 :root {
   font-family: system-ui, "Segoe UI", Roboto, sans-serif;
   font-size: 18px;
   line-height: 1.5;
   color-scheme: light dark;
+  --accent: #b5562b;
+  --muted: #777;
+  --border: #ccc;
 }
 
 body {
@@ -11,7 +14,144 @@ body {
 }
 
 main {
-  max-width: 40rem;
+  max-width: 44rem;
   margin: 0 auto;
   padding: 1rem;
+}
+
+h1 {
+  margin: 0.5rem 0;
+}
+
+a {
+  color: var(--accent);
+}
+
+.muted,
+.hint {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* Things laid out side by side that wrap onto new lines on narrow screens */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.page-head {
+  justify-content: space-between;
+}
+
+input,
+select,
+textarea,
+button,
+.button {
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+textarea {
+  width: 100%;
+}
+
+input.short {
+  width: 5rem;
+}
+
+button,
+.button {
+  background: transparent;
+  cursor: pointer;
+  text-decoration: none;
+  color: inherit;
+  display: inline-block;
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.danger {
+  color: #c0392b;
+  border-color: #c0392b;
+}
+
+.remove {
+  border: none;
+  color: var(--muted);
+}
+
+/* Form */
+.recipe-form > label {
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.recipe-form > label > input,
+.recipe-form > label > textarea {
+  display: block;
+  width: 100%;
+}
+
+.ingredient-row {
+  margin-bottom: 0.5rem;
+}
+
+.ingredient-row input:nth-of-type(1) {
+  width: 4.5rem;
+}
+
+.ingredient-row input:nth-of-type(2) {
+  flex: 1 1 10rem;
+}
+
+.ingredient-row input:nth-of-type(3) {
+  flex: 1 1 8rem;
+}
+
+.step {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin: 0 0 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.errors {
+  border: 1px solid #c0392b;
+  border-radius: 8px;
+  padding: 0.5rem 0.5rem 0.5rem 2rem;
+  color: #c0392b;
+}
+
+.actions {
+  margin-top: 1.5rem;
+}
+
+/* Recipe list and view */
+.recipe-list {
+  list-style: none;
+  padding: 0;
+}
+
+.recipe-list li {
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.steps li {
+  margin-bottom: 0.6rem;
+}
+
+.notes {
+  white-space: pre-wrap; /* keep line breaks typed into the notes box */
 }
