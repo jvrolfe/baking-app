@@ -1,5 +1,6 @@
 // The merged shopping list for the bake day, with big tick-off buttons for the shop.
 import { Link } from "react-router";
+import { CATEGORY_ORDER } from "../../domain/categories";
 import { buildShoppingList, type ShoppingLine } from "../../domain/shopping";
 import { formatAmount, formatTeaspoonsAsSpoons } from "../../domain/units";
 import { useChosenBakes } from "./useChosenBakes";
@@ -33,8 +34,13 @@ export function ShoppingPage() {
   const toggle = (key: string) =>
     update({ ticked: ticked.has(key) ? bakeDay.ticked.filter((k) => k !== key) : [...bakeDay.ticked, key] });
 
-  // Unticked first, so what's left to find is always at the top.
-  const ordered = [...lines].sort((a, b) => Number(ticked.has(a.key)) - Number(ticked.has(b.key)));
+  // Group into sections in aisle order; within each, unticked first so what's left is at the top.
+  const sections = CATEGORY_ORDER.map((category) => ({
+    category,
+    lines: lines
+      .filter((l) => l.category.id === category.id)
+      .sort((a, b) => Number(ticked.has(a.key)) - Number(ticked.has(b.key))),
+  })).filter((s) => s.lines.length > 0);
 
   return (
     <>
@@ -50,23 +56,34 @@ export function ShoppingPage() {
         <span>{allDone ? "All in the basket! 🎉" : `${doneCount} / ${lines.length} in the basket`}</span>
       </div>
 
-      <ul className="shopping-list">
-        {ordered.map((line) => (
-          <li key={line.key}>
-            <button
-              type="button"
-              className={`shop-item ${ticked.has(line.key) ? "ticked" : ""}`}
-              onClick={() => toggle(line.key)}
-            >
-              <span className="tickbox">{ticked.has(line.key) ? "✓" : ""}</span>
-              <span>
-                <span className="shop-text">{lineText(line)}</span>
-                <span className="muted small-text">{line.recipes.join(" · ")}</span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {sections.map(({ category, lines: sectionLines }) => {
+        const left = sectionLines.filter((l) => !ticked.has(l.key)).length;
+        return (
+          <section key={category.id} className={`shop-section ${left === 0 ? "section-done" : ""}`}>
+            <h2 className="section-head">
+              <span>{category.emoji} {category.name}</span>
+              <span className="chip">{left === 0 ? "done ✓" : `${left} to get`}</span>
+            </h2>
+            <ul className="shopping-list">
+              {sectionLines.map((line) => (
+                <li key={line.key}>
+                  <button
+                    type="button"
+                    className={`shop-item ${ticked.has(line.key) ? "ticked" : ""}`}
+                    onClick={() => toggle(line.key)}
+                  >
+                    <span className="tickbox">{ticked.has(line.key) ? "✓" : ""}</span>
+                    <span>
+                      <span className="shop-text">{lineText(line)}</span>
+                      <span className="muted small-text">{line.recipes.join(" · ")}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
 
       {doneCount > 0 && (
         <p className="center">

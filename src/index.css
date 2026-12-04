@@ -654,3 +654,47 @@ button:active,
 .tab-bar a.active .tab-emoji {
   transform: scale(1.15) rotate(-6deg);
 }
+
+/* Shopping list sections */
+.shop-section {
+  margin-bottom: 0.5rem;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1.05rem;
+  margin: 1rem 0 0.4rem;
+}
+
+.section-done .section-head {
+  opacity: 0.55;
+}
+
+/* Kit list on the planner */
+.kit summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.kit-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.5rem;
+}
+
+.kit-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: var(--cream);
+  border-radius: 14px;
+  padding: 0.5rem 0.7rem;
+}
+
+.kit-emoji {
+  font-size: 1.6rem;
+}

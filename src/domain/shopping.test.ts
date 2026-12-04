@@ -88,6 +88,15 @@ describe("buildShoppingList", () => {
     ]);
   });
 
+  it("puts each line in a shopping section", () => {
+    const list = buildShoppingList([{ recipe: cookies, targetQuantity: 16 }]);
+    expect(list.map((l) => [l.item, l.category.id])).toEqual([
+      ["eggs", "dairy"],
+      ["Plain flour", "flour"],
+      ["salt", "spices"],
+    ]);
+  });
+
   it("sorts lines alphabetically", () => {
     const list = buildShoppingList([{ recipe: cookies, targetQuantity: 16 }]);
     expect(list.map((l) => l.item)).toEqual(["eggs", "Plain flour", "salt"]);

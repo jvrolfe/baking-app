@@ -1,5 +1,7 @@
 // The day planner: turns the bake day into a timed schedule with clock times.
 import { Link } from "react-router";
+import { kitForDay } from "../../domain/equipment";
+import { scaleFactor } from "../../domain/scaling";
 import { planBakes, shiftSchedule, type ScheduledItem } from "../../domain/scheduler";
 import { formatDuration } from "../recipes/format";
 import { recipeEmoji } from "../recipes/emoji";
@@ -41,6 +43,8 @@ export function PlannerPage() {
   const startMins = offset;
   const endMins = offset + raw.totalMins;
   const handsOnMins = raw.items.filter((i) => i.kind === "active").reduce((s, i) => s + i.end - i.start, 0);
+
+  const kit = kitForDay(raw.items, bakes.map((b) => scaleFactor(b.recipe, b.targetQuantity)));
 
   const done = new Set(bakeDay.done);
   const toggleDone = (key: string) =>
@@ -94,6 +98,8 @@ export function PlannerPage() {
         ))}
       </div>
 
+      <KitCard kit={kit} />
+
       <Gantt items={schedule.items} start={startMins} total={raw.totalMins} colourOf={colourOf} />
 
       <ol className="timeline">
@@ -120,6 +126,39 @@ export function PlannerPage() {
       </ol>
       <p className="center muted small-text">Tap a step to tick it off as you go.</p>
     </>
+  );
+}
+
+/** What to get out before you start, with how many of each you'll have in use at once. */
+function KitCard({ kit }: { kit: ReturnType<typeof kitForDay> }) {
+  return (
+    <details className="card kit" open>
+      <summary>
+        <strong>🧰 Kit for the day</strong> <span className="muted small-text">a rough guide, read from the steps</span>
+      </summary>
+      <ul className="kit-list">
+        {kit.map((line) => (
+          <li key={line.equipment.id} title={line.recipes.join(", ")}>
+            <span className="kit-emoji">{line.equipment.emoji}</span>
+            <span>
+              <strong>
+                {line.needed} {line.needed === 1 ? line.equipment.name : line.equipment.plural}
+              </strong>
+              {line.withoutWashingUp > line.needed && (
+                <span className="muted small-text">or {line.withoutWashingUp} if you don't wash up as you go</span>
+              )}
+            </span>
+          </li>
+        ))}
+        <li>
+          <span className="kit-emoji">⚖️</span>
+          <span>
+            <strong>Basics</strong>
+            <span className="muted small-text">scales, measuring spoons, spatula, baking paper</span>
+          </span>
+        </li>
+      </ul>
+    </details>
   );
 }
 

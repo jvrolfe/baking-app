@@ -75,7 +75,7 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Line a mini muffin tin with paper cases", 3, "a", undefined, []],
       ["Pour the warm caramel over the cornflakes in a big bowl and fold until coated", 3, "a", undefined, [3]],
       ["Spoon into the cases, press down and make a well in each with the back of a spoon", 10, "a+", undefined, [4, 5]],
-      ["Chill the tray", 15, "p"],
+      ["Chill the tin", 15, "p"],
       ["Heat 50 g cream until steaming, pour over the chocolate, wait 1 min, stir smooth", 5, "a", undefined, [6]],
       ["Spoon the ganache over each cup", 5, "a+", undefined, [7, 8]],
       ["Chill until set", 30, "p"],
@@ -181,7 +181,7 @@ export const STARTER_RECIPES: Recipe[] = [
     ],
     [
       ["Vanilla dough: cream 250 g butter with 50 g icing sugar, add ½ tsp vanilla and 240 g flour", 8, "a"],
-      ["Cocoa dough: same with 125 g butter, 25 g icing sugar, ½ tsp vanilla, 120 g flour and the cocoa", 8, "a"],
+      ["Cocoa dough: same again in a second bowl, with 125 g butter, 25 g icing sugar, ½ tsp vanilla, 120 g flour and the cocoa", 8, "a"],
       ["Line the baking trays and fill the piping bags", 5, "a"],
       ["Pipe S shapes, circles and fingers onto the trays", 15, "a+"],
       ["Chill", 60, "p"],

@@ -1,6 +1,7 @@
 // Building one combined shopping list from several recipes at chosen quantities.
 
 import type { BakeChoice, Unit } from "./types";
+import { categoryOf, type Category } from "./categories";
 import { scaleIngredients } from "./scaling";
 
 export type ShoppingLine = {
@@ -14,6 +15,8 @@ export type ShoppingLine = {
   alsoUnmeasured: boolean;
   /** Which recipes need it */
   recipes: string[];
+  /** Supermarket-style section, e.g. Dairy & eggs */
+  category: Category;
 };
 
 /**
@@ -50,7 +53,7 @@ export function buildShoppingList(choices: BakeChoice[]): ShoppingLine[] {
       if (!line) {
         // Swapped items show the swap ("salted butter"); others show the name as first written.
         const item = swapFor(ingredient.item) ?? ingredient.item.trim();
-        line = { key, item, totals: [], alsoUnmeasured: false, recipes: [] };
+        line = { key, item, totals: [], alsoUnmeasured: false, recipes: [], category: categoryOf(item) };
         lines.set(key, line);
       }
       if (!line.recipes.includes(recipe.name)) line.recipes.push(recipe.name);
