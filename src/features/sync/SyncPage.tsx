@@ -1,5 +1,6 @@
 // Make a link that copies everything on this device (recipes + bake day) to another device.
 import { useState } from "react";
+import { useNavigate } from "react-router";
 import { listRecipes } from "../../storage/recipeStore";
 import { loadBakeDay } from "../bakeday/bakeDayStore";
 import { encodeSnapshot, transferLink } from "./transfer";
@@ -11,6 +12,10 @@ export function SyncPage() {
   const [link, setLink] = useState<string | null>(null);
   const [summary, setSummary] = useState("");
   const [copied, setCopied] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const navigate = useNavigate();
+  // The data part of a pasted link: everything after "#/import/"
+  const pastedData = pasted.match(/#\/import\/([A-Za-z0-9_-]+)/)?.[1];
 
   async function makeLink() {
     const recipes = await listRecipes();
@@ -79,6 +84,25 @@ export function SyncPage() {
             />
           </div>
         )}
+      </section>
+
+      <section className="card">
+        <h2>Got a link from another device?</h2>
+        <p className="muted">
+          Paste it here. Handy on iPhone, where the home-screen app keeps its own data separate from Safari.
+        </p>
+        <div className="row">
+          <input
+            className="grow"
+            placeholder="Paste the link"
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value)}
+          />
+          <button type="button" className="primary" disabled={!pastedData} onClick={() => navigate(`/import/${pastedData}`)}>
+            📥 Open
+          </button>
+        </div>
+        {pasted && !pastedData && <p className="muted">That doesn't look like a Baking App link.</p>}
       </section>
 
       <section className="card">
