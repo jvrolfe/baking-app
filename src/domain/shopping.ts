@@ -1,10 +1,7 @@
 // Building one combined shopping list from several recipes at chosen quantities.
 
-import type { Recipe, Unit } from "./types";
+import type { BakeChoice, Unit } from "./types";
 import { scaleIngredients } from "./scaling";
-
-/** A recipe and how many you want to make of it, e.g. 36 cookies. */
-export type BakeChoice = { recipe: Recipe; targetQuantity: number };
 
 export type ShoppingLine = {
   /** Normalised item name, used as a stable key (e.g. for remembering ticks) */

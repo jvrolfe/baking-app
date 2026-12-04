@@ -22,6 +22,14 @@ export type Ingredient = {
 
 export type StepKind = "active" | "passive";
 
+/**
+ * How a step's time changes when you make more (or less):
+ * - "fixed":  same time whatever the batch size (e.g. "chill for 1 hour")
+ * - "little": a bit longer, the default (mixing a bigger bowl, a fuller oven)
+ * - "lot":    much longer, because it's done per item (scooping, piping, dipping)
+ */
+export type TimeScaling = "fixed" | "little" | "lot";
+
 export type Step = {
   id: string;
   instruction: string;
@@ -32,6 +40,8 @@ export type Step = {
   ovenTempC?: number;
   /** ids of steps in the same recipe that must finish before this one starts. [] = can start straight away. */
   after: string[];
+  /** How the time grows with batch size. Missing = "little" (so recipes saved before this existed still work). */
+  timeScaling?: TimeScaling;
 };
 
 export type Recipe = {
@@ -44,3 +54,6 @@ export type Recipe = {
   notes?: string;
   tags: string[];
 };
+
+/** A recipe and how many you want to make of it, e.g. 36 cookies. Used by the shopping list and planner. */
+export type BakeChoice = { recipe: Recipe; targetQuantity: number };

@@ -1,4 +1,4 @@
-import type { BakeChoice } from "../../domain/shopping";
+import type { BakeChoice } from "../../domain/types";
 import { useRecipes } from "../recipes/useRecipes";
 import { useBakeDay } from "./bakeDayStore";
 

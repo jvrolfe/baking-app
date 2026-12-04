@@ -14,11 +14,12 @@ describe("starter recipes", () => {
   });
 
   it("can all be planned and shopped for together", () => {
-    const schedule = planBakes(STARTER_RECIPES, { preheatMins: 15 });
+    const asIs = STARTER_RECIPES.map((recipe) => ({ recipe, targetQuantity: recipe.yield.quantity }));
+    const schedule = planBakes(asIs, { preheatMins: 15 });
     const stepCount = STARTER_RECIPES.reduce((n, r) => n + r.steps.length, 0);
     expect(schedule.items.filter((i) => !i.isPreheat)).toHaveLength(stepCount);
 
-    const list = buildShoppingList(STARTER_RECIPES.map((recipe) => ({ recipe, targetQuantity: recipe.yield.quantity })));
+    const list = buildShoppingList(asIs);
     expect(list.filter((l) => l.key === "plain flour")).toHaveLength(1);
   });
 });

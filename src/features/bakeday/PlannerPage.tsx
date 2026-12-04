@@ -34,7 +34,7 @@ export function PlannerPage() {
     );
 
   // Plan from minute 0, then slide the whole thing to the chosen start or finish time.
-  const raw = planBakes(bakes.map((b) => b.recipe), { preheatMins: settings.preheatMins });
+  const raw = planBakes(bakes, { preheatMins: settings.preheatMins });
   const offset =
     settings.mode === "start" ? toMins(settings.time) : toMins(settings.time) - raw.totalMins;
   const schedule = shiftSchedule(raw, offset);

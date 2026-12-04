@@ -1,7 +1,7 @@
-// Scaling a recipe to a different yield (e.g. 36 cookies instead of 24),
-// with rounding that matches what you can actually measure in a kitchen.
+// Scaling a recipe to a different yield (e.g. 36 cookies instead of 24): ingredients
+// with practical rounding, and step times that grow realistically (not linearly).
 
-import type { Amount, Ingredient, Recipe } from "./types";
+import type { Amount, Ingredient, Recipe, Step, TimeScaling } from "./types";
 
 /** Round `value` to the nearest multiple of `step`: roundToStep(7.3, 2.5) = 7.5 */
 function roundToStep(value: number, step: number): number {
@@ -45,8 +45,36 @@ export function scaleIngredient(ingredient: Ingredient, factor: number): Ingredi
   };
 }
 
-/** The recipe's ingredients for a different yield. Steps and timings are left as they are. */
+/** The recipe's ingredients for a different yield. */
 export function scaleIngredients(recipe: Recipe, targetQuantity: number): Ingredient[] {
   const factor = scaleFactor(recipe, targetQuantity);
   return recipe.ingredients.map((i) => scaleIngredient(i, factor));
+}
+
+/**
+ * Step times grow more slowly than the batch: time × factor^exponent.
+ * With these exponents, doubling a batch makes a step take:
+ *   fixed  ×1.00   (2^0)
+ *   little ×1.23   (2^0.3), e.g. 10 min of mixing → 12 min
+ *   lot    ×1.62   (2^0.7), e.g. 10 min of scooping → 16 min
+ * Halving works the same way in reverse.
+ */
+export const TIME_SCALING_EXPONENT: Record<TimeScaling, number> = {
+  fixed: 0,
+  little: 0.3,
+  lot: 0.7,
+};
+
+/** A step's duration for a batch `factor` times the recipe's size, in whole minutes. */
+export function scaleDuration(mins: number, factor: number, timeScaling: TimeScaling = "little"): number {
+  if (mins === 0) return 0;
+  const scaled = mins * factor ** TIME_SCALING_EXPONENT[timeScaling];
+  return Math.max(1, Math.round(scaled)); // never shrink a real step to 0 minutes
+}
+
+/** The recipe's steps with durations adjusted for a different yield. */
+export function scaleSteps(recipe: Recipe, targetQuantity: number): Step[] {
+  const factor = scaleFactor(recipe, targetQuantity);
+  if (factor === 1) return recipe.steps;
+  return recipe.steps.map((s) => ({ ...s, durationMins: scaleDuration(s.durationMins, factor, s.timeScaling) }));
 }

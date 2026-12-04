@@ -17,6 +17,8 @@ function recipe(name: string, specs: StepSpec[]): Recipe {
 }
 
 const options = { preheatMins: 15 };
+/** Each recipe at its own yield, i.e. unscaled */
+const asIs = (recipes: Recipe[]) => recipes.map((recipe) => ({ recipe, targetQuantity: recipe.yield.quantity }));
 const find = (s: Schedule, recipeName: string, label: string) =>
   s.items.find((i) => i.recipeName === recipeName && i.label === label)!;
 
@@ -52,7 +54,7 @@ describe("planBakes", () => {
       ["Chill", 240, "passive"],
       ["Cut", 5, "active"],
     ]);
-    const s = planBakes([r], options);
+    const s = planBakes(asIs([r]), options);
     expect(s.items.map((i) => [i.label, i.start, i.end])).toEqual([
       ["Melt", 0, 10],
       ["Chill", 10, 250],
@@ -64,7 +66,7 @@ describe("planBakes", () => {
   it("never has two hands-on steps at once", () => {
     const a = recipe("A", [["Mix A", 10, "active"]]);
     const b = recipe("B", [["Mix B", 10, "active"]]);
-    const s = planBakes([a, b], options);
+    const s = planBakes(asIs([a, b]), options);
     expect(s.totalMins).toBe(20);
     expectValid(s, [a, b]);
   });
@@ -76,7 +78,7 @@ describe("planBakes", () => {
       ["Shape A", 5, "active"],
     ]);
     const b = recipe("B", [["Mix B", 20, "active"]]);
-    const s = planBakes([a, b], options);
+    const s = planBakes(asIs([a, b]), options);
     expect(find(s, "B", "Mix B").start).toBe(10); // during A's chill
     expect(s.totalMins).toBe(45);
     expectValid(s, [a, b]);
@@ -87,7 +89,7 @@ describe("planBakes", () => {
       ["Mix", 5, "active"],
       ["Bake", 12, "passive", 180],
     ]);
-    const s = planBakes([r], options);
+    const s = planBakes(asIs([r]), options);
     const preheat = s.items.find((i) => i.isPreheat)!;
     expect([preheat.start, preheat.end, preheat.ovenTempC]).toEqual([0, 15, 180]); // overlaps the mixing
     expect(find(s, "Cookies", "Bake").start).toBe(15);
@@ -96,7 +98,7 @@ describe("planBakes", () => {
   it("lets bakes at the same temperature share the oven", () => {
     const a = recipe("A", [["Bake A", 12, "passive", 180]]);
     const b = recipe("B", [["Bake B", 10, "passive", 180]]);
-    const s = planBakes([a, b], options);
+    const s = planBakes(asIs([a, b]), options);
     expect(s.items.filter((i) => i.isPreheat)).toHaveLength(1);
     expect(find(s, "A", "Bake A").start).toBe(15);
     expect(find(s, "B", "Bake B").start).toBe(15);
@@ -106,7 +108,7 @@ describe("planBakes", () => {
   it("keeps different temperatures apart and preheats in between", () => {
     const a = recipe("A", [["Bake A", 12, "passive", 180]]);
     const b = recipe("B", [["Bake B", 15, "passive", 165]]);
-    const s = planBakes([a, b], options);
+    const s = planBakes(asIs([a, b]), options);
     expect(s.items.filter((i) => i.isPreheat)).toHaveLength(2);
     expectValid(s, [a, b]);
     expect(s.totalMins).toBe(15 + 12 + 15 + 15); // preheat, bake, re-preheat, bake
@@ -118,7 +120,7 @@ describe("planBakes", () => {
       ["Shape A2", 10, "active"],
       ["Bake A2", 10, "passive", 180],
     ]);
-    const s = planBakes([a], options);
+    const s = planBakes(asIs([a]), options);
     expect(s.items.filter((i) => i.isPreheat)).toHaveLength(1);
   });
 
@@ -129,7 +131,7 @@ describe("planBakes", () => {
       ["Melt chocolate", 5, "active", undefined, [1]], // only needs the dough done
       ["Assemble", 10, "active", undefined, [2, 3]],
     ]);
-    const s = planBakes([r], options);
+    const s = planBakes(asIs([r]), options);
     expectValid(s, [r]);
     expect(find(s, "Stars", "Melt chocolate").start).toBe(10); // while it bakes (or preheats)
   });
@@ -158,16 +160,31 @@ describe("planBakes", () => {
       ["Cool", 30, "passive"],
     ]);
     const all = [fudge, crinkles, ginger];
-    const s = planBakes(all, options);
+    const s = planBakes(asIs(all), options);
     expectValid(s, all);
     // Much quicker than doing them one after another
     expect(s.totalMins).toBeLessThan(261 + 174 + 213);
   });
 });
 
+describe("planBakes with bigger batches", () => {
+  it("takes longer for a double batch, but nowhere near twice as long", () => {
+    const r = recipe("Cookies", [
+      ["Mix", 10, "active"],
+      ["Chill", 60, "passive"],
+      ["Bake", 12, "passive", 180],
+    ]);
+    const single = planBakes(asIs([r]), options);
+    const double = planBakes([{ recipe: r, targetQuantity: 2 }], options); // yield is 1 batch
+    expect(find(double, "Cookies", "Mix").end).toBe(12); // 10 min × 2^0.3 ≈ 12
+    expect(double.totalMins).toBeGreaterThan(single.totalMins);
+    expect(double.totalMins).toBeLessThan(single.totalMins * 1.5);
+  });
+});
+
 describe("shiftSchedule", () => {
   it("moves every item by the same amount", () => {
-    const s = planBakes([recipe("A", [["Mix", 10, "active"]])], options);
+    const s = planBakes(asIs([recipe("A", [["Mix", 10, "active"]])]), options);
     expect(shiftSchedule(s, 600).items[0]).toMatchObject({ start: 600, end: 610 });
   });
 });

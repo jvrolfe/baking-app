@@ -1,4 +1,5 @@
 // One step in the method section of the recipe form.
+import type { TimeScaling } from "../../domain/types";
 import type { StepDraft } from "./recipeDraft";
 
 type Props = {
@@ -86,6 +87,17 @@ export function StepFields({ step, number, earlierSteps, onChange, onRemove }: P
           </>
         )}
       </div>
+      <label className="muted">
+        Bigger batch?{" "}
+        <select
+          value={step.timeScaling}
+          onChange={(e) => onChange({ timeScaling: e.target.value as TimeScaling })}
+        >
+          <option value="fixed">same time</option>
+          <option value="little">takes a bit longer</option>
+          <option value="lot">takes a lot longer (per cookie/piece)</option>
+        </select>
+      </label>
       {earlierSteps.length > 0 && (
         <div className="row after">
           <span>Starts after:</span>

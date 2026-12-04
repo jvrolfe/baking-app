@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { QuantityStepper } from "../../components/QuantityStepper";
-import { scaleIngredients } from "../../domain/scaling";
+import { scaleIngredients, scaleSteps } from "../../domain/scaling";
 import type { Recipe, Step } from "../../domain/types";
 import { deleteRecipe, getRecipe } from "../../storage/recipeStore";
 import { useBakeDay } from "../bakeday/bakeDayStore";
@@ -28,9 +28,10 @@ export function RecipeViewPage() {
   if (recipe === null) return <p className="empty">Recipe not found. <Link to="/">Back to recipes</Link></p>;
 
   const scaled = scaleIngredients(recipe, makes);
+  const steps = scaleSteps(recipe, makes); // times adjusted for the batch size
   const isScaled = makes !== recipe.yield.quantity;
   const inBakeDay = bakeDay.choices.some((c) => c.recipeId === recipe.id);
-  const totalMins = recipe.steps.reduce((sum, s) => sum + s.durationMins, 0);
+  const totalMins = steps.reduce((sum, s) => sum + s.durationMins, 0);
 
   async function handleDelete() {
     if (!recipe || !window.confirm(`Delete "${recipe.name}"? This can't be undone.`)) return;
@@ -80,16 +81,16 @@ export function RecipeViewPage() {
         ))}
       </ul>
 
-      <h2>Method</h2>
+      <h2>Method {isScaled && <span className="chip accent">times adjusted</span>}</h2>
       <ol className="steps">
-        {recipe.steps.map((step, index) => (
+        {steps.map((step, index) => (
           <li key={step.id}>
             {step.instruction}
             <div className="muted">
               {step.ovenTempC !== undefined ? "🔥" : step.kind === "active" ? "🙌" : "⏳"}{" "}
               {formatDuration(step.durationMins)} · {step.kind === "active" ? "hands-on" : "waiting"}
               {step.ovenTempC !== undefined && ` · oven ${step.ovenTempC} °C`}
-              {startsAfterText(step, index, recipe.steps)}
+              {startsAfterText(step, index, steps)}
             </div>
           </li>
         ))}

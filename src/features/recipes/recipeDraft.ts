@@ -2,7 +2,7 @@
 // the raw text from its input box. Text only becomes numbers and metric amounts
 // when you press Save (draftToRecipe), so half-typed values like "1/" never break anything.
 
-import type { Ingredient, Recipe, Step, StepKind } from "../../domain/types";
+import type { Ingredient, Recipe, Step, StepKind, TimeScaling } from "../../domain/types";
 import {
   fahrenheitToCelsius,
   parseQuantity,
@@ -27,6 +27,7 @@ export type StepDraft = {
   ovenTemp: string;
   ovenTempUnit: "C" | "F"; // °F is accepted on entry only, then converted
   after: string[];
+  timeScaling: TimeScaling;
 };
 
 export type RecipeDraft = {
@@ -57,6 +58,7 @@ export function emptyStep(previous?: StepDraft): StepDraft {
     ovenTemp: "",
     ovenTempUnit: "C",
     after: previous ? [previous.id] : [],
+    timeScaling: "little",
   };
 }
 
@@ -112,6 +114,7 @@ export function recipeToDraft(recipe: Recipe): RecipeDraft {
       ovenTemp: s.ovenTempC !== undefined ? String(s.ovenTempC) : "",
       ovenTempUnit: "C",
       after: s.after,
+      timeScaling: s.timeScaling ?? "little",
     })),
     notes: recipe.notes ?? "",
     tags: recipe.tags.join(", "),
@@ -187,6 +190,7 @@ export function draftToRecipe(draft: RecipeDraft): DraftResult {
       kind: s.kind,
       ...(ovenTempC !== undefined && { ovenTempC }), // only include the field when it's set
       after: s.after.filter((a) => keptIds.has(a)), // drop links to blank rows we skipped
+      timeScaling: s.timeScaling,
     });
   }
 

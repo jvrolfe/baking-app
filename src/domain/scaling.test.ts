@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { roundAmount, scaleFactor, scaleIngredients } from "./scaling";
+import { roundAmount, scaleDuration, scaleFactor, scaleIngredients, scaleSteps } from "./scaling";
 import type { Recipe } from "./types";
 
 const cookies: Recipe = {
@@ -53,5 +53,35 @@ describe("roundAmount", () => {
     expect(roundAmount({ quantity: 3.2, unit: "g" }).quantity).toBe(3);
     expect(roundAmount({ quantity: 42.6, unit: "g" }).quantity).toBe(43);
     expect(roundAmount({ quantity: 333.3, unit: "g" }).quantity).toBe(335);
+  });
+});
+
+describe("scaleDuration", () => {
+  it("grows step times more slowly than the batch", () => {
+    expect(scaleDuration(10, 2)).toBe(12); // default "little": ×1.23
+    expect(scaleDuration(10, 2, "lot")).toBe(16); // per-item work: ×1.62
+    expect(scaleDuration(60, 2, "fixed")).toBe(60);
+    expect(scaleDuration(10, 3, "lot")).toBe(22);
+  });
+
+  it("shrinks for smaller batches, but never to zero", () => {
+    expect(scaleDuration(10, 0.5, "lot")).toBe(6);
+    expect(scaleDuration(1, 0.1, "lot")).toBe(1);
+    expect(scaleDuration(0, 2)).toBe(0);
+  });
+});
+
+describe("scaleSteps", () => {
+  it("uses each step's own time scaling", () => {
+    const recipe: Recipe = {
+      ...cookies,
+      steps: [
+        { id: "a", instruction: "Mix", durationMins: 10, kind: "active", after: [] },
+        { id: "b", instruction: "Scoop", durationMins: 10, kind: "active", after: ["a"], timeScaling: "lot" },
+        { id: "c", instruction: "Chill", durationMins: 60, kind: "passive", after: ["b"], timeScaling: "fixed" },
+      ],
+    };
+    expect(scaleSteps(recipe, 48).map((s) => s.durationMins)).toEqual([12, 16, 60]);
+    expect(scaleSteps(recipe, 24)).toBe(recipe.steps); // unscaled = untouched
   });
 });

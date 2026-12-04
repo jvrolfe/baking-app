@@ -14,7 +14,8 @@
 //
 // All times are minutes from the start of the plan (0). The UI turns them into clock times.
 
-import type { Recipe } from "./types";
+import { scaleSteps } from "./scaling";
+import type { BakeChoice } from "./types";
 
 export type ScheduledItem = {
   /** Unique within the plan */
@@ -51,9 +52,10 @@ type Task = {
 
 const taskKey = (bakeIndex: number, stepId: string) => `${bakeIndex}:${stepId}`;
 
-function toTasks(recipes: Recipe[]): Task[] {
-  return recipes.flatMap((recipe, bakeIndex) =>
-    recipe.steps.map((step) => ({
+// Step times come from scaleSteps, so a double batch takes realistically longer.
+function toTasks(bakes: BakeChoice[]): Task[] {
+  return bakes.flatMap(({ recipe, targetQuantity }, bakeIndex) =>
+    scaleSteps(recipe, targetQuantity).map((step) => ({
       key: taskKey(bakeIndex, step.id),
       bakeIndex,
       recipeName: recipe.name,
@@ -86,12 +88,12 @@ const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) =>
   aStart < bEnd && bStart < aEnd;
 
 /**
- * Plan the bakes, starting at minute 0.
+ * Plan the bakes (each at its chosen quantity), starting at minute 0.
  * For a "ready by" plan, call this then shift every time so the last item ends at the target.
  */
-export function planBakes(recipes: Recipe[], options: PlanOptions): Schedule {
+export function planBakes(bakes: BakeChoice[], options: PlanOptions): Schedule {
   const { preheatMins } = options;
-  const tasks = toTasks(recipes);
+  const tasks = toTasks(bakes);
   const tails = tailLengths(tasks);
   const placed = new Map<string, ScheduledItem>();
   const items: ScheduledItem[] = [];

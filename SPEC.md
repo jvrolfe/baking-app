@@ -53,6 +53,7 @@ Build and test one feature at a time, in the order above. The day planner is the
 - **Quantity-less ingredients are allowed** ("a pinch of salt", "salt to taste"). They show on shopping lists but are never scaled or added up.
 - **Preheating:** the planner adds an oven preheat (default 15 min) before baking steps whenever the oven is cold or at a different temperature.
 - **Sharing the oven:** bakes at the same temperature can share the oven at the same time. Different temperatures can't overlap.
+- **Step times scale with batch size, but not linearly:** time × factor^exponent. Each step is "same time" (0), "a bit longer" (0.3, the default: a double batch ≈ +23%) or "a lot longer" for per-item work like scooping or piping (0.7: double ≈ +62%).
 - **Step order:** steps don't have to run in sequence. Each step lists the steps that must finish before it can start. By default a new step comes after the previous one, so simple recipes need no extra input.
 
 ## Data model
