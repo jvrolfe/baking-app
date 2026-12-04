@@ -10,6 +10,7 @@ export type PlannerSettings = {
   mode: "start" | "readyBy";
   time: string; // "HH:MM"
   preheatMins: number;
+  ovenTrays: number; // how many trays fit in the oven at once
 };
 
 export type BakeDayState = {
@@ -25,14 +26,16 @@ const DEFAULT_STATE: BakeDayState = {
   choices: [],
   ticked: [],
   done: [],
-  planner: { mode: "start", time: "09:00", preheatMins: 15 },
+  planner: { mode: "start", time: "09:00", preheatMins: 15, ovenTrays: 2 },
 };
 
 function load(): BakeDayState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
+    if (!saved) return DEFAULT_STATE;
     // Spread over the defaults so older saved data missing a field still works.
-    return saved ? { ...DEFAULT_STATE, ...JSON.parse(saved) } : DEFAULT_STATE;
+    const parsed = JSON.parse(saved);
+    return { ...DEFAULT_STATE, ...parsed, planner: { ...DEFAULT_STATE.planner, ...parsed.planner } };
   } catch {
     return DEFAULT_STATE;
   }

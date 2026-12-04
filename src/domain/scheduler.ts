@@ -3,8 +3,10 @@
 //   2. One pair of hands: hands-on steps never overlap each other.
 //      Waiting steps (proving, chilling, baking) can overlap anything.
 //   3. One oven: oven steps at different temperatures never overlap. Steps at the
-//      same temperature can share it. The oven needs a preheat before baking whenever
-//      it's cold or was last set to a different temperature. Once hot, it's left on.
+//      same temperature can share it, as long as their trays fit (the oven holds
+//      `ovenTrays`). A batch with more trays than that bakes in rounds, so its bake
+//      takes rounds × the recipe's bake time. The oven needs a preheat before baking
+//      whenever it's cold or was last set to a different temperature. Once hot, it's left on.
 //
 // Approach: "list scheduling". Repeatedly look at every step whose dependencies are
 // already scheduled, work out the earliest time each could start without breaking a
@@ -14,7 +16,8 @@
 //
 // All times are minutes from the start of the plan (0). The UI turns them into clock times.
 
-import { scaleSteps } from "./scaling";
+import { traysForBake } from "./equipment";
+import { scaleFactor, scaleSteps } from "./scaling";
 import type { BakeChoice } from "./types";
 
 export type ScheduledItem = {
@@ -28,6 +31,8 @@ export type ScheduledItem = {
   end: number;
   kind: "active" | "passive";
   ovenTempC?: number;
+  /** For oven steps: how many oven shelves/tray spaces it takes up */
+  ovenTrays?: number;
   isPreheat: boolean;
 };
 
@@ -36,7 +41,11 @@ export type Schedule = {
   totalMins: number;
 };
 
-export type PlanOptions = { preheatMins: number };
+export type PlanOptions = {
+  preheatMins: number;
+  /** How many trays fit in the oven at once. Default 2. */
+  ovenTrays?: number;
+};
 
 // Internal: one step from one bake, with dependency keys made unique across bakes.
 type Task = {
@@ -47,25 +56,39 @@ type Task = {
   duration: number;
   kind: "active" | "passive";
   ovenTempC?: number;
+  ovenTrays?: number;
   deps: string[];
 };
 
 const taskKey = (bakeIndex: number, stepId: string) => `${bakeIndex}:${stepId}`;
 
 // Step times come from scaleSteps, so a double batch takes realistically longer.
-function toTasks(bakes: BakeChoice[]): Task[] {
-  return bakes.flatMap(({ recipe, targetQuantity }, bakeIndex) =>
-    scaleSteps(recipe, targetQuantity).map((step) => ({
-      key: taskKey(bakeIndex, step.id),
-      bakeIndex,
-      recipeName: recipe.name,
-      label: step.instruction,
-      duration: step.durationMins,
-      kind: step.kind,
-      ovenTempC: step.ovenTempC,
-      deps: step.after.map((id) => taskKey(bakeIndex, id)),
-    })),
-  );
+// Oven steps are the exception when the batch needs more trays than the oven holds:
+// then it bakes in rounds, each taking the recipe's full bake time.
+function toTasks(bakes: BakeChoice[], ovenCapacity: number): Task[] {
+  return bakes.flatMap(({ recipe, targetQuantity }, bakeIndex) => {
+    const trays = traysForBake(
+      recipe.steps.map((s) => s.instruction),
+      scaleFactor(recipe, targetQuantity),
+    );
+    const rounds = Math.max(1, Math.ceil(trays / ovenCapacity));
+    // Tins and moulds (no trays) still take up a space in the oven.
+    const traysPerRound = Math.min(Math.max(trays, 1), ovenCapacity);
+    return scaleSteps(recipe, targetQuantity).map((step, i) => {
+      const inOven = step.ovenTempC !== undefined;
+      return {
+        key: taskKey(bakeIndex, step.id),
+        bakeIndex,
+        recipeName: recipe.name,
+        label: inOven && rounds > 1 ? `${step.instruction} (${rounds} rounds)` : step.instruction,
+        duration: inOven && rounds > 1 ? recipe.steps[i].durationMins * rounds : step.durationMins,
+        kind: step.kind,
+        ovenTempC: step.ovenTempC,
+        ovenTrays: inOven ? traysPerRound : undefined,
+        deps: step.after.map((id) => taskKey(bakeIndex, id)),
+      };
+    });
+  });
 }
 
 /** Longest total duration from the start of each task to the end of its recipe. */
@@ -93,7 +116,8 @@ const overlaps = (aStart: number, aEnd: number, bStart: number, bEnd: number) =>
  */
 export function planBakes(bakes: BakeChoice[], options: PlanOptions): Schedule {
   const { preheatMins } = options;
-  const tasks = toTasks(bakes);
+  const ovenCapacity = Math.max(1, options.ovenTrays ?? 2);
+  const tasks = toTasks(bakes, ovenCapacity);
   const tails = tailLengths(tasks);
   const placed = new Map<string, ScheduledItem>();
   const items: ScheduledItem[] = [];
@@ -117,7 +141,11 @@ export function planBakes(bakes: BakeChoice[], options: PlanOptions): Schedule {
     // Anything still in the oven at time t must be a bake at the same temperature.
     const running = oven.filter((i) => overlaps(t, end, i.start, i.end));
     if (running.some((i) => i.isPreheat || i.ovenTempC !== task.ovenTempC)) return { ok: false, preheat: false };
-    if (running.length > 0) return { ok: true, preheat: false }; // share the oven
+    if (running.length > 0) {
+      // Share the oven only if every tray fits.
+      const traysIn = running.reduce((n, i) => n + (i.ovenTrays ?? 1), 0);
+      return { ok: traysIn + (task.ovenTrays ?? 1) <= ovenCapacity, preheat: false };
+    }
 
     // Oven is free at t. Already hot at the right temperature? Otherwise it needs a preheat
     // that fits between the last oven use and t (and can't start before the plan does).
@@ -189,6 +217,7 @@ export function planBakes(bakes: BakeChoice[], options: PlanOptions): Schedule {
       end: start + task.duration,
       kind: task.kind,
       ovenTempC: task.ovenTempC,
+      ovenTrays: task.ovenTrays,
       isPreheat: false,
     };
     items.push(item);

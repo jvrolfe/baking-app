@@ -100,6 +100,18 @@ export function equipmentForStep(instruction: string, afterPan = false): { equip
   return found;
 }
 
+/**
+ * How many trays a bake needs in total at its batch size: the most any step mentions,
+ * scaled up with the batch. 0 if it doesn't use trays (e.g. baked in a tin or moulds).
+ */
+export function traysForBake(instructions: string[], batchFactor: number): number {
+  const most = Math.max(
+    0,
+    ...instructions.flatMap((text) => equipmentForStep(text).filter((u) => u.equipment.id === "tray").map((u) => u.count)),
+  );
+  return Math.ceil(most * batchFactor);
+}
+
 export type KitLine = {
   equipment: Equipment;
   /** Most in use at once, if you wash up as you go */
@@ -107,14 +119,20 @@ export type KitLine = {
   /** What you'd need if nothing gets washed up and reused during the day */
   withoutWashingUp: number;
   recipes: string[];
+  /** Extra explanation shown under the line */
+  note?: string;
 };
 
 /**
  * The kit list for a planned day. Each bake holds a piece of equipment from the first step
  * that uses it to the end of the last step that uses it (dough sits in its bowl, cookies cool
  * on their tray). `batchFactors[bakeIndex]` is how much each bake was scaled, for trays.
+ *
+ * Trays are limited by the oven: a bake never needs more than `ovenTrays` (bigger batches
+ * bake in rounds and reuse them), and the whole day never needs more than twice that,
+ * one lot in the oven and one lot being filled or cooling.
  */
-export function kitForDay(items: ScheduledItem[], batchFactors: number[]): KitLine[] {
+export function kitForDay(items: ScheduledItem[], batchFactors: number[], ovenTrays = 2): KitLine[] {
   type Hold = { equipmentId: string; recipeName: string; start: number; end: number; count: number };
   const holds = new Map<string, Hold>(); // key: bake + equipment
   const equipmentById = new Map(RULES.map((r) => [r.equipment.id, r]));
@@ -127,7 +145,9 @@ export function kitForDay(items: ScheduledItem[], batchFactors: number[]): KitLi
     usedPanLast.set(item.bakeIndex, used.some((u) => u.equipment.id === "pan"));
     for (const { equipment, count } of used) {
       const rule = equipmentById.get(equipment.id)!;
-      const scaled = rule.scalesWithBatch ? Math.ceil(count * (batchFactors[item.bakeIndex] ?? 1)) : count;
+      const scaled = rule.scalesWithBatch
+        ? Math.min(Math.ceil(count * (batchFactors[item.bakeIndex] ?? 1)), ovenTrays)
+        : count;
       const key = `${item.bakeIndex}:${equipment.id}`;
       const hold = holds.get(key);
       if (!hold) {
@@ -148,11 +168,20 @@ export function kitForDay(items: ScheduledItem[], batchFactors: number[]): KitLi
     const needed = Math.max(
       ...mine.map((at) => mine.filter((h) => h.start <= at.start && at.start < h.end).reduce((n, h) => n + h.count, 0)),
     );
+    const recipes = [...new Set(mine.map((h) => h.recipeName))];
+    if (rule.scalesWithBatch) {
+      // Trays: capped by what the oven can use. They're reused, not washed, so no second number.
+      const trays = Math.min(needed, ovenTrays * 2);
+      const note =
+        trays === ovenTrays * 2 ? `${ovenTrays} in the oven, ${ovenTrays} being filled or cooling` : undefined;
+      lines.push({ equipment: rule.equipment, needed: trays, withoutWashingUp: trays, recipes, note });
+      continue;
+    }
     lines.push({
       equipment: rule.equipment,
       needed,
       withoutWashingUp: mine.reduce((n, h) => n + h.count, 0),
-      recipes: [...new Set(mine.map((h) => h.recipeName))],
+      recipes,
     });
   }
   return lines;

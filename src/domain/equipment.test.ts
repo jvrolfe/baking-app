@@ -60,8 +60,17 @@ describe("kitForDay", () => {
     expect(kitForDay(items, [1, 1]).find((l) => l.equipment.id === "bowl")!.needed).toBe(2);
   });
 
-  it("scales trays with the batch", () => {
-    const items = [step(0, "Line two baking trays", 0, 2)];
-    expect(kitForDay(items, [2])[0]).toMatchObject({ needed: 4 });
+  it("scales trays with the batch, but never past what the oven can use", () => {
+    const items = [step(0, "Line one baking tray", 0, 2)];
+    expect(kitForDay(items, [2], 2)[0]).toMatchObject({ needed: 2 }); // 1 tray × 2
+    expect(kitForDay(items, [5], 2)[0]).toMatchObject({ needed: 2 }); // bakes in rounds instead
+    expect(kitForDay(items, [5], 3)[0]).toMatchObject({ needed: 3 });
+  });
+
+  it("caps the day at one oven-load baking and one being filled or cooling", () => {
+    const items = [0, 1, 2, 3].map((b) => step(b, "Line two baking trays", 0, 60)); // all at once
+    const trays = kitForDay(items, [1, 1, 1, 1], 2)[0];
+    expect(trays.needed).toBe(4);
+    expect(trays.note).toBe("2 in the oven, 2 being filled or cooling");
   });
 });

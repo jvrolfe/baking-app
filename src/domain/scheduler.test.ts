@@ -182,6 +182,29 @@ describe("planBakes with bigger batches", () => {
   });
 });
 
+describe("planBakes with a small oven", () => {
+  it("only shares the oven when the trays fit", () => {
+    const a = recipe("A", [["Line two baking trays", 2, "active"], ["Bake A", 12, "passive", 180]]);
+    const b = recipe("B", [["Line two baking trays", 2, "active"], ["Bake B", 12, "passive", 180]]);
+    const s = planBakes(asIs([a, b]), { preheatMins: 15, ovenTrays: 2 });
+    const bakeA = find(s, "A", "Bake A");
+    const bakeB = find(s, "B", "Bake B");
+    expect(bakeA.end <= bakeB.start || bakeB.end <= bakeA.start).toBe(true); // one after the other
+
+    const roomy = planBakes(asIs([a, b]), { preheatMins: 15, ovenTrays: 4 });
+    expect(find(roomy, "A", "Bake A").start).toBe(find(roomy, "B", "Bake B").start); // together
+  });
+
+  it("bakes a batch that needs more trays than fit in rounds", () => {
+    const r = recipe("Cookies", [["Line a tray", 2, "active"], ["Bake", 10, "passive", 180]]);
+    // yield is 1 batch; 5 batches = 5 trays, oven fits 2 → 3 rounds of 10 min
+    const s = planBakes([{ recipe: r, targetQuantity: 5 }], { preheatMins: 15, ovenTrays: 2 });
+    const bake = s.items.find((i) => i.recipeName === "Cookies" && i.ovenTempC !== undefined && !i.isPreheat)!;
+    expect(bake.end - bake.start).toBe(30);
+    expect(bake.label).toBe("Bake (3 rounds)");
+  });
+});
+
 describe("shiftSchedule", () => {
   it("moves every item by the same amount", () => {
     const s = planBakes(asIs([recipe("A", [["Mix", 10, "active"]])]), options);

@@ -36,7 +36,7 @@ export function PlannerPage() {
     );
 
   // Plan from minute 0, then slide the whole thing to the chosen start or finish time.
-  const raw = planBakes(bakes, { preheatMins: settings.preheatMins });
+  const raw = planBakes(bakes, { preheatMins: settings.preheatMins, ovenTrays: settings.ovenTrays });
   const offset =
     settings.mode === "start" ? toMins(settings.time) : toMins(settings.time) - raw.totalMins;
   const schedule = shiftSchedule(raw, offset);
@@ -44,7 +44,7 @@ export function PlannerPage() {
   const endMins = offset + raw.totalMins;
   const handsOnMins = raw.items.filter((i) => i.kind === "active").reduce((s, i) => s + i.end - i.start, 0);
 
-  const kit = kitForDay(raw.items, bakes.map((b) => scaleFactor(b.recipe, b.targetQuantity)));
+  const kit = kitForDay(raw.items, bakes.map((b) => scaleFactor(b.recipe, b.targetQuantity)), settings.ovenTrays);
 
   const done = new Set(bakeDay.done);
   const toggleDone = (key: string) =>
@@ -80,6 +80,17 @@ export function PlannerPage() {
               onChange={(e) => setSettings({ preheatMins: Math.max(0, Number(e.target.value) || 0) })}
             />{" "}
             min
+          </label>
+          <label className="muted">
+            Oven fits{" "}
+            <input
+              type="number"
+              className="short"
+              min={1}
+              value={settings.ovenTrays}
+              onChange={(e) => setSettings({ ovenTrays: Math.max(1, Number(e.target.value) || 1) })}
+            />{" "}
+            trays
           </label>
         </div>
       </section>
@@ -144,6 +155,7 @@ function KitCard({ kit }: { kit: ReturnType<typeof kitForDay> }) {
               <strong>
                 {line.needed} {line.needed === 1 ? line.equipment.name : line.equipment.plural}
               </strong>
+              {line.note && <span className="muted small-text">{line.note}</span>}
               {line.withoutWashingUp > line.needed && (
                 <span className="muted small-text">or {line.withoutWashingUp} if you don't wash up as you go</span>
               )}
