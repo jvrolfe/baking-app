@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { QuantityStepper } from "../../components/QuantityStepper";
+import { scaleIngredients } from "../../domain/scaling";
 import type { Recipe, Step } from "../../domain/types";
-import { formatNumber } from "../../domain/units";
 import { deleteRecipe, getRecipe } from "../../storage/recipeStore";
+import { useBakeDay } from "../bakeday/bakeDayStore";
+import { recipeEmoji } from "./emoji";
 import { formatDuration, formatIngredient } from "./format";
 
 export function RecipeViewPage() {
@@ -10,13 +13,24 @@ export function RecipeViewPage() {
   const navigate = useNavigate();
   // undefined = loading, null = not found
   const [recipe, setRecipe] = useState<Recipe | null | undefined>(undefined);
+  const [makes, setMakes] = useState(1);
+  const [bakeDay, updateBakeDay] = useBakeDay();
 
   useEffect(() => {
-    if (id) getRecipe(id).then((r) => setRecipe(r ?? null));
+    if (!id) return;
+    getRecipe(id).then((r) => {
+      setRecipe(r ?? null);
+      if (r) setMakes(r.yield.quantity); // start at the recipe's own yield
+    });
   }, [id]); // re-run if the URL's id changes
 
-  if (recipe === undefined) return <p>Loading…</p>;
-  if (recipe === null) return <p>Recipe not found. <Link to="/">Back to recipes</Link></p>;
+  if (recipe === undefined) return <p className="empty">Loading…</p>;
+  if (recipe === null) return <p className="empty">Recipe not found. <Link to="/">Back to recipes</Link></p>;
+
+  const scaled = scaleIngredients(recipe, makes);
+  const isScaled = makes !== recipe.yield.quantity;
+  const inBakeDay = bakeDay.choices.some((c) => c.recipeId === recipe.id);
+  const totalMins = recipe.steps.reduce((sum, s) => sum + s.durationMins, 0);
 
   async function handleDelete() {
     if (!recipe || !window.confirm(`Delete "${recipe.name}"? This can't be undone.`)) return;
@@ -24,18 +38,44 @@ export function RecipeViewPage() {
     navigate("/");
   }
 
+  function addToBakeDay() {
+    if (!recipe) return;
+    const others = bakeDay.choices.filter((c) => c.recipeId !== recipe.id);
+    updateBakeDay({ choices: [...others, { recipeId: recipe.id, quantity: makes }] });
+  }
+
   return (
     <article>
       <p><Link to="/">← Recipes</Link></p>
-      <h1>{recipe.name}</h1>
-      <p className="muted">
-        Makes {formatNumber(recipe.yield.quantity)} {recipe.yield.label}
-        {recipe.tags.length > 0 && ` · ${recipe.tags.join(", ")}`}
-      </p>
+      <header className="recipe-head">
+        <span className="big-emoji">{recipeEmoji(recipe)}</span>
+        <h1>{recipe.name}</h1>
+        <div className="chips">
+          {recipe.tags.map((t) => (
+            <span key={t} className="chip">{t}</span>
+          ))}
+        </div>
+        <p className="muted">⏱ about {formatDuration(totalMins)} of steps in total</p>
+      </header>
 
-      <h2>Ingredients</h2>
-      <ul>
-        {recipe.ingredients.map((i) => (
+      <section className="card">
+        <div className="row">
+          <strong>Make</strong>
+          <QuantityStepper value={makes} onChange={setMakes} label={recipe.yield.label} />
+          {isScaled && (
+            <button type="button" className="ghost small" onClick={() => setMakes(recipe.yield.quantity)}>
+              reset
+            </button>
+          )}
+        </div>
+        <button type="button" className={inBakeDay ? "" : "primary"} onClick={addToBakeDay}>
+          {inBakeDay ? "✓ On your bake day (tap to update amount)" : "🧺 Add to bake day"}
+        </button>
+      </section>
+
+      <h2>Ingredients {isScaled && <span className="chip accent">×{Math.round((makes / recipe.yield.quantity) * 100) / 100}</span>}</h2>
+      <ul className="ingredients">
+        {scaled.map((i) => (
           <li key={i.id}>{formatIngredient(i)}</li>
         ))}
       </ul>
@@ -46,6 +86,7 @@ export function RecipeViewPage() {
           <li key={step.id}>
             {step.instruction}
             <div className="muted">
+              {step.ovenTempC !== undefined ? "🔥" : step.kind === "active" ? "🙌" : "⏳"}{" "}
               {formatDuration(step.durationMins)} · {step.kind === "active" ? "hands-on" : "waiting"}
               {step.ovenTempC !== undefined && ` · oven ${step.ovenTempC} °C`}
               {startsAfterText(step, index, recipe.steps)}
@@ -57,13 +98,13 @@ export function RecipeViewPage() {
       {recipe.notes && (
         <>
           <h2>Notes</h2>
-          <p className="notes">{recipe.notes}</p>
+          <p className="notes card">{recipe.notes}</p>
         </>
       )}
 
       <div className="row actions">
-        <Link to={`/recipes/${recipe.id}/edit`} className="button primary">Edit</Link>
-        <button type="button" className="danger" onClick={handleDelete}>Delete</button>
+        <Link to={`/recipes/${recipe.id}/edit`} className="button">✏️ Edit</Link>
+        <button type="button" className="danger" onClick={handleDelete}>🗑 Delete</button>
       </div>
     </article>
   );

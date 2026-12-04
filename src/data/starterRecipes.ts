@@ -1,0 +1,280 @@
+// Jesse's recipes from the "Baking recipes" doc (4 Dec 2026), ready to load into the app.
+// Changes from the doc, so the planner works well:
+// - "Preheat the oven" steps are removed: the planner adds preheats itself. Where that step also
+//   lined trays, lining is kept as a short hands-on step.
+// - Time ranges use the middle (13–15 min → 14); "minimum" chill times use the minimum.
+// - Ids are fixed, so loading again updates these recipes instead of duplicating them.
+
+import type { Ingredient, Recipe, Step, Unit } from "../domain/types";
+
+// [quantity, unit, item, note?]; quantity null = quantity-less ("to taste")
+type I = [number | null, Unit | null, string, string?];
+// [instruction, mins, "a"ctive/"p"assive, ovenTempC?, after (1-based step numbers)?]
+// Without `after`, a step follows the one before it.
+type S = [string, number, "a" | "p", number?, number[]?];
+
+function build(
+  slug: string,
+  name: string,
+  yieldQuantity: number,
+  yieldLabel: string,
+  tags: string[],
+  ingredients: I[],
+  steps: S[],
+  notes?: string,
+): Recipe {
+  const id = `starter-${slug}`;
+  return {
+    id,
+    name,
+    yield: { quantity: yieldQuantity, label: yieldLabel },
+    tags,
+    notes,
+    ingredients: ingredients.map(
+      ([quantity, unit, item, note], i): Ingredient => ({
+        id: `${id}-i${i + 1}`,
+        item,
+        amount: quantity === null || unit === null ? null : { quantity, unit },
+        ...(note && { note }),
+      }),
+    ),
+    steps: steps.map(
+      ([instruction, durationMins, kind, ovenTempC, after], i): Step => ({
+        id: `${id}-s${i + 1}`,
+        instruction,
+        durationMins,
+        kind: kind === "a" ? "active" : "passive",
+        ...(ovenTempC !== undefined && { ovenTempC }),
+        after: (after ?? (i === 0 ? [] : [i])).map((n) => `${id}-s${n}`),
+      }),
+    ),
+  };
+}
+
+export const STARTER_RECIPES: Recipe[] = [
+  build(
+    "cornflake-cups", "Caramel cornflake cups", 16, "cups", ["cups", "cornflakes", "chocolate", "no-bake"],
+    [
+      [200, "g", "sugar"],
+      [85, "g", "unsalted butter"],
+      [170, "g", "double cream", "120 g for the caramel, 50 g for the ganache"],
+      [null, null, "salt", "to taste"],
+      [null, null, "vanilla extract", "to taste"],
+      [250, "g", "cornflakes"],
+      [100, "g", "dark chocolate", "chopped"],
+    ],
+    [
+      ["Melt the sugar over a medium heat without stirring (swirl the pan) until deep amber", 8, "a"],
+      ["Whisk in the butter, then slowly pour in 120 g cream (it bubbles a lot) and whisk until smooth", 3, "a"],
+      ["Off the heat, add salt and vanilla and let it cool slightly", 5, "p"],
+      ["Line a mini muffin tin with paper cases", 3, "a", undefined, []],
+      ["Pour the warm caramel over the cornflakes in a big bowl and fold until coated", 3, "a", undefined, [3]],
+      ["Spoon into the cases, press down and make a well in each with the back of a spoon", 10, "a", undefined, [4, 5]],
+      ["Chill the tray", 15, "p"],
+      ["Heat 50 g cream until steaming, pour over the chocolate, wait 1 min, stir smooth", 5, "a", undefined, [6]],
+      ["Spoon the ganache over each cup", 5, "a", undefined, [7, 8]],
+      ["Chill until set", 30, "p"],
+    ],
+    "Serve straight from the fridge. Step times are estimates.",
+  ),
+  build(
+    "biscoff-fudge", "Biscoff fudge", 25, "squares", ["fudge", "biscoff", "no-bake"],
+    [
+      [400, "g", "white chocolate"],
+      [397, "g", "condensed milk", "1 tin"],
+      [100, "g", "Biscoff spread"],
+      [null, null, "Biscoff biscuits", "for the top"],
+    ],
+    [
+      ["Put the white chocolate, condensed milk and Biscoff spread in a saucepan", 1, "a"],
+      ["Heat gently, stirring all the time, until melted and combined", 10, "a"],
+      ["Pour into a lined 20 cm square tin", 2, "a"],
+      ["Crush Biscoff biscuits over the top", 3, "a"],
+      ["Chill until set (ideally overnight)", 240, "p"],
+      ["Cut into squares", 5, "a"],
+    ],
+    "Yield and most step times are estimates.",
+  ),
+  build(
+    "mini-star-cookies", "Mini star cookies", 30, "mini stars", ["cookies", "chocolate", "christmas"],
+    [
+      [100, "g", "butter", "soft"],
+      [140, "g", "light brown sugar", "or vergeoise"],
+      [1, "count", "egg"],
+      [5, "ml", "vanilla extract"],
+      [215, "g", "plain flour"],
+      [5.5, "g", "baking powder"],
+      [170, "g", "chocolate chips"],
+      [300, "g", "milk chocolate", "for the shells"],
+    ],
+    [
+      ["Beat the soft butter and sugar together", 5, "a"],
+      ["Add the egg and vanilla and mix", 2, "a"],
+      ["Add the flour and baking powder, mix, then stir in the chocolate chips", 3, "a"],
+      ["Fill the mini star moulds with cookie dough", 10, "a"],
+      ["Bake", 10, "p", 180],
+      ["Melt the milk chocolate", 5, "a", undefined, [4]],
+      ["Turn the cookies out and wash the moulds", 5, "a", undefined, [5]],
+      ["Fill the moulds with melted chocolate and gently press a cookie onto each", 10, "a", undefined, [6, 7]],
+      ["Chill until the chocolate shell is hard", 60, "p"],
+      ["Turn out of the moulds and serve", 5, "a"],
+    ],
+    "Best enjoyed in front of a good Christmas film. Yield and most times are estimates.",
+  ),
+  build(
+    "salted-caramel", "Salted caramel", 450, "ml", ["caramel", "sauce", "gifts", "christmas"],
+    [
+      [200, "g", "caster sugar"],
+      [90, "g", "butter", "cubed"],
+      [200, "ml", "double cream"],
+      [null, null, "sea salt", "a good pinch"],
+    ],
+    [
+      ["Melt the sugar over a medium heat, stirring constantly, until amber", 5, "a"],
+      ["Off the heat, stir in the butter (stand back, it bubbles)", 1, "a"],
+      ["Slowly add the cream, stirring until smooth, then stir in the salt", 2, "a"],
+      ["Let it cool a little", 10, "p"],
+      ["Pour into clean jars", 2, "a"],
+    ],
+    "Keeps about 2 weeks in the fridge. Lovely as a gift in small jars.",
+  ),
+  build(
+    "crinkle-cookies", "Fudgy chocolate crinkle cookies", 8, "cookies", ["cookies", "chocolate", "brownie"],
+    [
+      [150, "g", "granulated sugar", "100 g for the dough, 50 g for rolling"],
+      [50, "g", "light brown sugar"],
+      [60, "g", "vegetable oil"],
+      [2, "count", "eggs"],
+      [5, "ml", "vanilla extract"],
+      [120, "g", "plain flour"],
+      [45, "g", "cocoa powder"],
+      [7.5, "ml", "baking powder"],
+      [1.25, "ml", "salt"],
+      [50, "g", "icing sugar", "for rolling"],
+    ],
+    [
+      ["Mix the sugars with the oil, then whisk in the eggs and vanilla", 5, "a"],
+      ["Fold in the flour, cocoa, baking powder and salt until just combined", 3, "a"],
+      ["Chill the dough", 120, "p"],
+      ["Line a baking tray and put the rolling sugars in two bowls", 3, "a", undefined, [2]],
+      ["Scoop 60 g balls, roll in granulated then icing sugar", 10, "a", undefined, [3, 4]],
+      ["Place on the tray, 5 cm apart", 2, "a"],
+      ["Bake", 14, "p", 180],
+      ["Leave on the tray to cool and set", 20, "p"],
+    ],
+    "Basically a brownie in cookie form. Smaller cookies: check from 8 min. Doubles easily.",
+  ),
+  build(
+    "viennese-biscuits", "Viennese biscuit selection box", 30, "biscuits", ["biscuits", "chocolate", "christmas", "gifts"],
+    [
+      [375, "g", "salted butter", "softened (250 g vanilla, 125 g cocoa)"],
+      [360, "g", "plain flour"],
+      [75, "g", "icing sugar"],
+      [5, "ml", "vanilla extract"],
+      [15, "g", "cocoa powder"],
+      [200, "g", "milk chocolate", "for dipping"],
+    ],
+    [
+      ["Vanilla dough: cream 250 g butter with 50 g icing sugar, add 2.5 ml vanilla and 240 g flour", 8, "a"],
+      ["Cocoa dough: same with 125 g butter, 25 g icing sugar, 2.5 ml vanilla, 120 g flour and the cocoa", 8, "a"],
+      ["Line the baking trays and fill the piping bags", 5, "a"],
+      ["Pipe S shapes, circles and fingers onto the trays", 15, "a"],
+      ["Chill", 60, "p"],
+      ["Bake, turning the trays halfway", 10, "p", 170],
+      ["Leave to cool completely", 30, "p"],
+      ["Melt the milk chocolate", 5, "a", undefined, [6]],
+      ["Dip the biscuits in the chocolate", 10, "a", undefined, [7, 8]],
+      ["Chill until the chocolate sets", 20, "p"],
+    ],
+    "A homemade Christmas selection box, perfect with a cup of tea.",
+  ),
+  build(
+    "shortbread", "Shortbread", 12, "biscuits", ["biscuits", "shortbread", "quick"],
+    [
+      [125, "g", "unsalted butter", "softened"],
+      [55, "g", "caster sugar", "plus extra to finish"],
+      [180, "g", "plain flour"],
+    ],
+    [
+      ["Line a large baking tray with baking paper", 2, "a"],
+      ["Beat the butter and sugar until smooth", 5, "a"],
+      ["Stir in the flour until combined (don't overmix)", 3, "a"],
+      ["Knead just enough to make a smooth ball", 2, "a"],
+      ["Roll out gently to 1 cm thick", 5, "a"],
+      ["Cut into rounds or fingers, put on the tray, prick with a fork, sprinkle with sugar", 10, "a"],
+      ["Chill", 20, "p"],
+      ["Bake until pale golden (170 °C if fan)", 18, "p", 190],
+      ["Cool on a wire rack", 20, "p"],
+    ],
+  ),
+  build(
+    "brown-butter-cookies", "Brown butter cookies", 16, "cookies", ["cookies", "chocolate", "brown butter"],
+    [
+      [150, "g", "unsalted butter"],
+      [100, "g", "brown sugar", "light or dark"],
+      [60, "g", "granulated sugar"],
+      [1, "count", "large egg"],
+      [2.5, "ml", "vanilla bean paste", "or extract"],
+      [150, "g", "plain flour"],
+      [1.25, "ml", "baking powder"],
+      [1.25, "ml", "bicarbonate of soda"],
+      [3, "g", "salt"],
+      [220, "g", "dark chocolate", "chopped"],
+      [150, "g", "extra dark chocolate", "for the tops (optional)"],
+      [null, null, "flaky sea salt", "for sprinkling"],
+    ],
+    [
+      ["Line two baking trays", 2, "a"],
+      ["Brown the butter in a pan, swirling and whisking, until golden and nutty", 6, "a"],
+      ["Weigh 110 g of the brown butter into a bowl and leave to cool", 18, "p"],
+      ["Mix in both sugars", 2, "a"],
+      ["Whisk in the egg until paler and thicker", 2, "a"],
+      ["Mix in the vanilla", 1, "a"],
+      ["Add the flour, raising agents and salt; mix until a few streaks remain", 2, "a"],
+      ["Mix in the chopped chocolate", 2, "a"],
+      ["Scoop 45 g balls, 6 per tray; press extra chocolate on top if you like", 10, "a", undefined, [1, 8]],
+      ["Bake the first tray until the edges are set, then bang the tray", 12, "p", 180],
+      ["Sprinkle with flaky salt and cool on the tray", 10, "p"],
+      ["Scoop the next tray of balls", 5, "a", undefined, [9]],
+      ["Bake the next tray", 12, "p", 180, [10, 12]],
+      ["Sprinkle with flaky salt and cool on the tray", 10, "p"],
+      ["Move everything to a wire rack to cool completely", 20, "p", undefined, [11, 14]],
+    ],
+    "Doubling? Scale the 110 g brown butter in step 3 by hand. Keeps 3 days in an airtight tin.",
+  ),
+  build(
+    "gingerbread", "Gingerbread cookies", 25, "cookies", ["cookies", "gingerbread", "spiced", "christmas"],
+    [
+      [125, "g", "unsalted butter", "room temperature"],
+      [150, "g", "brown sugar"],
+      [125, "g", "black treacle", "or molasses"],
+      [1, "count", "large egg", "room temperature"],
+      [400, "g", "plain flour"],
+      [2.5, "ml", "salt"],
+      [2.5, "ml", "bicarbonate of soda"],
+      [15, "ml", "ground ginger"],
+      [5, "ml", "ground cinnamon"],
+      [1.25, "ml", "ground cardamom"],
+      [1.25, "ml", "ground nutmeg"],
+      [1.25, "ml", "ground cloves"],
+      [1.25, "ml", "ground allspice"],
+      [null, null, "black pepper", "a few turns (optional)"],
+    ],
+    [
+      ["Beat the butter, sugar and treacle until light and fluffy", 5, "a"],
+      ["Add the egg and mix well", 1, "a"],
+      ["Sift in the flour, salt, bicarb and spices; mix until just combined", 5, "a"],
+      ["Pat the dough into a rectangle on floured baking paper", 3, "a"],
+      ["Cover with more paper and roll to 6 mm thick", 5, "a"],
+      ["Chill until firm (up to 3 days)", 120, "p"],
+      ["Line 2–3 baking trays", 3, "a", undefined, []],
+      ["Cut out shapes and arrange on the trays", 15, "a", undefined, [6, 7]],
+      ["Freeze the cut-outs to firm up", 12, "p"],
+      ["Re-roll the scraps, chill briefly, cut more cookies", 25, "a", undefined, [8]],
+      ["Bake until set at the edges and just golden", 14, "p", 165, [9, 10]],
+      ["Leave on the tray to cool", 10, "p"],
+      ["Move to a wire rack to cool completely", 20, "p"],
+    ],
+    "Dough keeps 3 days in the fridge, so it splits well across days. Keeps a week once baked.",
+  ),
+];

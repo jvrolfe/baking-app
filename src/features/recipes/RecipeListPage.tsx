@@ -1,40 +1,69 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
-import type { Recipe } from "../../domain/types";
-import { listRecipes } from "../../storage/recipeStore";
+import { STARTER_RECIPES } from "../../data/starterRecipes";
 import { formatNumber } from "../../domain/units";
+import { saveRecipe } from "../../storage/recipeStore";
+import { recipeEmoji } from "./emoji";
+import { useRecipes } from "./useRecipes";
 
 export function RecipeListPage() {
-  // null = still loading; [] = loaded but empty
-  const [recipes, setRecipes] = useState<Recipe[] | null>(null);
+  const { recipes, reload } = useRecipes();
+  const [search, setSearch] = useState("");
 
-  // Runs once when the page first shows. The empty [] means "no dependencies, don't re-run".
-  useEffect(() => {
-    listRecipes().then(setRecipes);
-  }, []);
+  async function loadStarters() {
+    // Fixed ids mean this adds missing ones and refreshes existing ones, never duplicates.
+    for (const r of STARTER_RECIPES) await saveRecipe(r);
+    reload();
+  }
+
+  const term = search.trim().toLowerCase();
+  const shown = (recipes ?? []).filter(
+    (r) => !term || r.name.toLowerCase().includes(term) || r.tags.some((t) => t.includes(term)),
+  );
 
   return (
     <>
-      <div className="row page-head">
-        <h1>Recipes</h1>
-        <Link to="/recipes/new" className="button primary">+ Add recipe</Link>
-      </div>
+      <header className="hero">
+        <h1>My recipes 🧁</h1>
+        <Link to="/recipes/new" className="button primary">+ New</Link>
+      </header>
+
       {recipes === null ? (
-        <p>Loading…</p>
+        <p className="empty">Warming up the oven… 🔥</p>
       ) : recipes.length === 0 ? (
-        <p>No recipes yet. Add your first one.</p>
+        <div className="empty card">
+          <p className="big-emoji">🥣</p>
+          <p>No recipes yet!</p>
+          <button type="button" className="primary" onClick={loadStarters}>
+            ✨ Load my 9 recipes
+          </button>
+        </div>
       ) : (
-        <ul className="recipe-list">
-          {recipes.map((r) => (
-            <li key={r.id}>
-              <Link to={`/recipes/${r.id}`}>{r.name}</Link>
-              <span className="muted">
-                {" "}makes {formatNumber(r.yield.quantity)} {r.yield.label}
-                {r.tags.length > 0 && ` · ${r.tags.join(", ")}`}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <input
+            className="search"
+            type="search"
+            placeholder="🔍 Search recipes or tags"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <ul className="recipe-grid">
+            {shown.map((r) => (
+              <li key={r.id}>
+                <Link to={`/recipes/${r.id}`} className="recipe-card">
+                  <span className="card-emoji">{recipeEmoji(r)}</span>
+                  <span className="card-name">{r.name}</span>
+                  <span className="muted">makes {formatNumber(r.yield.quantity)} {r.yield.label}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="center">
+            <button type="button" className="ghost" onClick={loadStarters}>
+              ↻ Reload my starter recipes
+            </button>
+          </p>
+        </>
       )}
     </>
   );
