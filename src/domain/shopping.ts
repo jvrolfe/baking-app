@@ -1,0 +1,53 @@
+// Building one combined shopping list from several recipes at chosen quantities.
+
+import type { Recipe, Unit } from "./types";
+import { scaleIngredients } from "./scaling";
+
+/** A recipe and how many you want to make of it, e.g. 36 cookies. */
+export type BakeChoice = { recipe: Recipe; targetQuantity: number };
+
+export type ShoppingLine = {
+  /** Normalised item name, used as a stable key (e.g. for remembering ticks) */
+  key: string;
+  /** Display name, as first written */
+  item: string;
+  /** Total per unit. Usually one entry; two if a recipe used g and another ml for the same thing. */
+  totals: { unit: Unit; quantity: number }[];
+  /** True if some recipe needs it without a quantity ("a pinch of salt") */
+  alsoUnmeasured: boolean;
+  /** Which recipes need it */
+  recipes: string[];
+};
+
+/** "  Plain  Flour " → "plain flour", so the same thing typed slightly differently merges. */
+export function itemKey(item: string): string {
+  return item.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+export function buildShoppingList(choices: BakeChoice[]): ShoppingLine[] {
+  // A Map keeps insertion order and lets us look lines up by key as we go.
+  const lines = new Map<string, ShoppingLine>();
+
+  for (const { recipe, targetQuantity } of choices) {
+    for (const ingredient of scaleIngredients(recipe, targetQuantity)) {
+      const key = itemKey(ingredient.item);
+      let line = lines.get(key);
+      if (!line) {
+        line = { key, item: ingredient.item.trim(), totals: [], alsoUnmeasured: false, recipes: [] };
+        lines.set(key, line);
+      }
+      if (!line.recipes.includes(recipe.name)) line.recipes.push(recipe.name);
+
+      if (!ingredient.amount) {
+        line.alsoUnmeasured = true;
+        continue;
+      }
+      const { unit, quantity } = ingredient.amount;
+      const total = line.totals.find((t) => t.unit === unit);
+      if (total) total.quantity = Math.round((total.quantity + quantity) * 100) / 100;
+      else line.totals.push({ unit, quantity });
+    }
+  }
+
+  return [...lines.values()].sort((a, b) => a.item.localeCompare(b.item, "en-GB"));
+}

@@ -1,0 +1,66 @@
+import { describe, expect, it } from "vitest";
+import { buildShoppingList } from "./shopping";
+import type { Ingredient, Recipe } from "./types";
+
+function recipe(name: string, makes: number, ingredients: Omit<Ingredient, "id">[]): Recipe {
+  return {
+    id: name,
+    name,
+    yield: { quantity: makes, label: "things" },
+    ingredients: ingredients.map((i, n) => ({ ...i, id: String(n) })),
+    steps: [],
+    tags: [],
+  };
+}
+
+const shortbread = recipe("Shortbread", 12, [
+  { item: "plain flour", amount: { quantity: 180, unit: "g" } },
+  { item: "butter", amount: { quantity: 125, unit: "g" } },
+]);
+const cookies = recipe("Cookies", 16, [
+  { item: "Plain flour ", amount: { quantity: 150, unit: "g" } },
+  { item: "eggs", amount: { quantity: 1, unit: "count" } },
+  { item: "salt", amount: { quantity: 3, unit: "g" } },
+]);
+const caramel = recipe("Caramel", 1, [
+  { item: "plain  flour", amount: { quantity: 800, unit: "g" } },
+  { item: "salt", amount: null, note: "a pinch" },
+]);
+
+describe("buildShoppingList", () => {
+  it("merges the same ingredient across recipes into one line", () => {
+    const list = buildShoppingList([
+      { recipe: shortbread, targetQuantity: 12 },
+      { recipe: cookies, targetQuantity: 16 },
+      { recipe: caramel, targetQuantity: 1 },
+    ]);
+    const flour = list.filter((l) => l.key === "plain flour");
+    expect(flour).toHaveLength(1);
+    expect(flour[0].totals).toEqual([{ unit: "g", quantity: 1130 }]);
+    expect(flour[0].recipes).toEqual(["Shortbread", "Cookies", "Caramel"]);
+  });
+
+  it("scales before adding up", () => {
+    const list = buildShoppingList([
+      { recipe: shortbread, targetQuantity: 24 }, // double
+      { recipe: cookies, targetQuantity: 32 }, // double
+    ]);
+    expect(list.find((l) => l.key === "plain flour")?.totals).toEqual([{ unit: "g", quantity: 660 }]);
+    expect(list.find((l) => l.key === "eggs")?.totals).toEqual([{ unit: "count", quantity: 2 }]);
+  });
+
+  it("keeps quantity-less needs alongside measured ones", () => {
+    const list = buildShoppingList([
+      { recipe: cookies, targetQuantity: 16 },
+      { recipe: caramel, targetQuantity: 1 },
+    ]);
+    const salt = list.find((l) => l.key === "salt");
+    expect(salt?.totals).toEqual([{ unit: "g", quantity: 3 }]);
+    expect(salt?.alsoUnmeasured).toBe(true);
+  });
+
+  it("sorts lines alphabetically", () => {
+    const list = buildShoppingList([{ recipe: cookies, targetQuantity: 16 }]);
+    expect(list.map((l) => l.item)).toEqual(["eggs", "Plain flour", "salt"]);
+  });
+});
