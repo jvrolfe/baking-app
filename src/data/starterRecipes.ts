@@ -1,5 +1,6 @@
 // Jesse's recipes from the "Baking recipes" doc (4 Dec 2026), ready to load into the app.
 // Changes from the doc, so the planner works well:
+// - Brown butter cookies use semi-sweet chocolate for both the dough and the tops.
 // - All butter is salted butter (Jesse always uses salted).
 // - Spoon measures are kept as tsp/tbsp, as in the original recipes.
 // - "Preheat the oven" steps are removed: the planner adds preheats itself. Where that step also
@@ -223,8 +224,7 @@ export const STARTER_RECIPES: Recipe[] = [
       [0.25, "tsp", "baking powder"],
       [0.25, "tsp", "bicarbonate of soda"],
       [3, "g", "salt"],
-      [220, "g", "dark chocolate", "chopped"],
-      [150, "g", "extra dark chocolate", "for the tops (optional)"],
+      [370, "g", "semi-sweet chocolate", "chopped: 220 g for the dough, 150 g for the tops (optional)"],
       [null, null, "flaky sea salt", "for sprinkling"],
     ],
     [
@@ -235,8 +235,8 @@ export const STARTER_RECIPES: Recipe[] = [
       ["Whisk in the egg until paler and thicker", 2, "a"],
       ["Mix in the vanilla", 1, "a"],
       ["Add the flour, raising agents and salt; mix until a few streaks remain", 2, "a"],
-      ["Mix in the chopped chocolate", 2, "a"],
-      ["Scoop 45 g balls, 6 per tray; press extra chocolate on top if you like", 10, "a+", undefined, [1, 8]],
+      ["Mix in 220 g of the chopped chocolate", 2, "a"],
+      ["Scoop 45 g balls, 6 per tray; press the rest of the chocolate on top if you like", 10, "a+", undefined, [1, 8]],
       ["Bake the first tray until the edges are set, then bang the tray", 12, "p", 180],
       ["Sprinkle with flaky salt and cool on the tray", 10, "p"],
       ["Scoop the next tray of balls", 5, "a+", undefined, [9]],
