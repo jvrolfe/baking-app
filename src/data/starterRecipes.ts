@@ -1,5 +1,6 @@
 // Jesse's recipes from the "Baking recipes" doc (4 Dec 2026), ready to load into the app.
 // Changes from the doc, so the planner works well:
+// - All butter is salted butter (Jesse always uses salted).
 // - Spoon measures are kept as tsp/tbsp, as in the original recipes.
 // - "Preheat the oven" steps are removed: the planner adds preheats itself. Where that step also
 //   lined trays, lining is kept as a short hands-on step.
@@ -59,7 +60,7 @@ export const STARTER_RECIPES: Recipe[] = [
     "cornflake-cups", "Caramel cornflake cups", 16, "cups", ["cups", "cornflakes", "chocolate", "no-bake"],
     [
       [200, "g", "sugar"],
-      [85, "g", "unsalted butter"],
+      [85, "g", "salted butter"],
       [170, "g", "double cream", "120 g for the caramel, 50 g for the ganache"],
       [null, null, "salt", "to taste"],
       [null, null, "vanilla extract", "to taste"],
@@ -101,7 +102,7 @@ export const STARTER_RECIPES: Recipe[] = [
   build(
     "mini-star-cookies", "Mini star cookies", 30, "mini stars", ["cookies", "chocolate", "christmas"],
     [
-      [100, "g", "butter", "soft"],
+      [100, "g", "salted butter", "soft"],
       [140, "g", "light brown sugar", "or vergeoise"],
       [1, "count", "egg"],
       [1, "tsp", "vanilla extract"],
@@ -128,7 +129,7 @@ export const STARTER_RECIPES: Recipe[] = [
     "salted-caramel", "Salted caramel", 450, "ml", ["caramel", "sauce", "gifts", "christmas"],
     [
       [200, "g", "caster sugar"],
-      [90, "g", "butter", "cubed"],
+      [90, "g", "salted butter", "cubed"],
       [200, "ml", "double cream"],
       [null, null, "sea salt", "a good pinch"],
     ],
@@ -194,7 +195,7 @@ export const STARTER_RECIPES: Recipe[] = [
   build(
     "shortbread", "Shortbread", 12, "biscuits", ["biscuits", "shortbread", "quick"],
     [
-      [125, "g", "unsalted butter", "softened"],
+      [125, "g", "salted butter", "softened"],
       [55, "g", "caster sugar", "plus extra to finish"],
       [180, "g", "plain flour"],
     ],
@@ -213,7 +214,7 @@ export const STARTER_RECIPES: Recipe[] = [
   build(
     "brown-butter-cookies", "Brown butter cookies", 16, "cookies", ["cookies", "chocolate", "brown butter"],
     [
-      [150, "g", "unsalted butter"],
+      [150, "g", "salted butter"],
       [100, "g", "brown sugar", "light or dark"],
       [60, "g", "granulated sugar"],
       [1, "count", "large egg"],
@@ -248,7 +249,7 @@ export const STARTER_RECIPES: Recipe[] = [
   build(
     "gingerbread", "Gingerbread cookies", 25, "cookies", ["cookies", "gingerbread", "spiced", "christmas"],
     [
-      [125, "g", "unsalted butter", "room temperature"],
+      [125, "g", "salted butter", "room temperature"],
       [150, "g", "brown sugar"],
       [125, "g", "black treacle", "or molasses"],
       [1, "count", "large egg", "room temperature"],

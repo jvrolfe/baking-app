@@ -69,6 +69,25 @@ describe("buildShoppingList", () => {
     expect(list[0].totals).toEqual([{ unit: "tsp", quantity: 4.5 }]);
   });
 
+  it("rolls every kind of plain butter up into salted butter", () => {
+    const a = recipe("A", 1, [
+      { item: "unsalted butter", amount: { quantity: 125, unit: "g" } },
+      { item: "Butter", amount: { quantity: 100, unit: "g" } },
+    ]);
+    const b = recipe("B", 1, [
+      { item: "salted butter", amount: { quantity: 250, unit: "g" } },
+      { item: "peanut butter", amount: { quantity: 50, unit: "g" } },
+    ]);
+    const list = buildShoppingList([
+      { recipe: a, targetQuantity: 1 },
+      { recipe: b, targetQuantity: 1 },
+    ]);
+    expect(list.map((l) => [l.item, l.totals[0].quantity])).toEqual([
+      ["peanut butter", 50],
+      ["salted butter", 475],
+    ]);
+  });
+
   it("sorts lines alphabetically", () => {
     const list = buildShoppingList([{ recipe: cookies, targetQuantity: 16 }]);
     expect(list.map((l) => l.item)).toEqual(["eggs", "Plain flour", "salt"]);

@@ -16,9 +16,27 @@ export type ShoppingLine = {
   recipes: string[];
 };
 
-/** "  Plain  Flour " → "plain flour", so the same thing typed slightly differently merges. */
+/**
+ * Jesse's standing swaps: things written differently in recipes that you always buy as
+ * one product. Checked against the tidied-up item name. Add more here as they come up.
+ */
+const ALWAYS_BUY_AS: [RegExp, string][] = [
+  // Any plain butter (not peanut butter, brown butter etc.) is bought as salted butter.
+  [/^(?:(?:unsalted|salted|soft|softened|cold|cubed)\s+)*butter$/, "salted butter"],
+];
+
+/** "  Plain  Flour " → "plain flour" */
+const tidyName = (item: string) => item.toLowerCase().replace(/\s+/g, " ").trim();
+
+/** The swap for an item, if it has one: "Unsalted Butter" → "salted butter". */
+function swapFor(item: string): string | undefined {
+  const tidy = tidyName(item);
+  return ALWAYS_BUY_AS.find(([pattern]) => pattern.test(tidy))?.[1];
+}
+
+/** The key the list merges on, so the same thing written slightly differently ends up on one line. */
 export function itemKey(item: string): string {
-  return item.toLowerCase().replace(/\s+/g, " ").trim();
+  return swapFor(item) ?? tidyName(item);
 }
 
 export function buildShoppingList(choices: BakeChoice[]): ShoppingLine[] {
@@ -30,7 +48,9 @@ export function buildShoppingList(choices: BakeChoice[]): ShoppingLine[] {
       const key = itemKey(ingredient.item);
       let line = lines.get(key);
       if (!line) {
-        line = { key, item: ingredient.item.trim(), totals: [], alsoUnmeasured: false, recipes: [] };
+        // Swapped items show the swap ("salted butter"); others show the name as first written.
+        const item = swapFor(ingredient.item) ?? ingredient.item.trim();
+        line = { key, item, totals: [], alsoUnmeasured: false, recipes: [] };
         lines.set(key, line);
       }
       if (!line.recipes.includes(recipe.name)) line.recipes.push(recipe.name);
