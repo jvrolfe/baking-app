@@ -26,6 +26,13 @@ export type ShoppingLine = {
 const ALWAYS_BUY_AS: [RegExp, string][] = [
   // Any plain butter (not peanut butter, brown butter etc.) is bought as salted butter.
   [/^(?:(?:unsalted|salted|soft|softened|cold|cubed)\s+)*butter$/, "salted butter"],
+  // Plain white sugar of any name (caster and icing sugar are different, so not these).
+  [/^(?:(?:granulated|white|cane)\s+)*sugar$/, "granulated sugar"],
+  // Light, dark and soft brown sugar are all the same to Jesse.
+  [/^(?:(?:light|dark|soft)\s+)*brown sugar$/, "brown sugar"],
+  // Jesse only uses chocolate chips. White chocolate isn't included: it's a different thing.
+  [/^(?:(?:milk|dark|extra dark|semi-sweet|semisweet|plain)\s+)?chocolate(?:\s+chips)?$/, "chocolate chips"],
+  [/^(?:(?:large|medium|small|free-range)\s+)?eggs?$/, "eggs"],
 ];
 
 /** "  Plain  Flour " → "plain flour" */

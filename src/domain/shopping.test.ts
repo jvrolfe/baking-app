@@ -97,6 +97,39 @@ describe("buildShoppingList", () => {
     ]);
   });
 
+  it("rolls up sugars, chocolate and eggs the way Jesse buys them", () => {
+    const a = recipe("A", 1, [
+      { item: "sugar", amount: { quantity: 200, unit: "g" } },
+      { item: "light brown sugar", amount: { quantity: 50, unit: "g" } },
+      { item: "milk chocolate", amount: { quantity: 300, unit: "g" } },
+      { item: "egg", amount: { quantity: 1, unit: "count" } },
+    ]);
+    const b = recipe("B", 1, [
+      { item: "granulated sugar", amount: { quantity: 100, unit: "g" } },
+      { item: "brown sugar", amount: { quantity: 150, unit: "g" } },
+      { item: "dark chocolate", amount: { quantity: 100, unit: "g" } },
+      { item: "chocolate chips", amount: { quantity: 170, unit: "g" } },
+      { item: "large egg", amount: { quantity: 2, unit: "count" } },
+      // These stay separate
+      { item: "white chocolate", amount: { quantity: 400, unit: "g" } },
+      { item: "caster sugar", amount: { quantity: 55, unit: "g" } },
+      { item: "icing sugar", amount: { quantity: 50, unit: "g" } },
+    ]);
+    const list = buildShoppingList([
+      { recipe: a, targetQuantity: 1 },
+      { recipe: b, targetQuantity: 1 },
+    ]);
+    expect(Object.fromEntries(list.map((l) => [l.item, l.totals[0].quantity]))).toEqual({
+      "brown sugar": 200,
+      "caster sugar": 55,
+      "chocolate chips": 570,
+      eggs: 3,
+      "granulated sugar": 300,
+      "icing sugar": 50,
+      "white chocolate": 400,
+    });
+  });
+
   it("sorts lines alphabetically", () => {
     const list = buildShoppingList([{ recipe: cookies, targetQuantity: 16 }]);
     expect(list.map((l) => l.item)).toEqual(["eggs", "Plain flour", "salt"]);
