@@ -72,6 +72,18 @@ describe("planWithEvening", () => {
     expect(plan.day.origin).toEqual([0, 1]); // lane 0 is the fudge, lane 1 the cookies
   });
 
+  it("bakes a recipe with no make-ahead step entirely in the evening when asked", () => {
+    const plan = planWithEvening(
+      [
+        { recipe: cookies, targetQuantity: 1, evening: true },
+        { recipe: fudge, targetQuantity: 1, evening: false },
+      ],
+      { preheatMins: 0 },
+    );
+    expect(plan.evening?.schedule.items.map((i) => i.label)).toEqual(["Mix", "Bake"]);
+    expect(plan.day.origin).toEqual([1]); // only the fudge is left for the day
+  });
+
   it("has no evening when nothing starts early", () => {
     const plan = planWithEvening([{ recipe: fudge, targetQuantity: 1, evening: false }], { preheatMins: 15 });
     expect(plan.evening).toBeNull();

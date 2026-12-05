@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 export type BakeDayChoice = {
   recipeId: string;
   quantity: number;
-  /** Start this bake the evening before (only offered for recipes with a make-ahead step) */
+  /** Do this bake the evening before: up to its make-ahead step if it has one, otherwise all of it */
   evening?: boolean;
 };
 

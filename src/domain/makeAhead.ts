@@ -1,6 +1,7 @@
 // Splitting a bake day into "the evening before" and "the day itself".
 // A recipe's makeAhead step, plus everything it waits for, happens in the evening.
 // The rest happens the next day, picking up where the evening left off.
+// A recipe without a makeAhead step can still go in the evening: the whole bake happens then.
 
 import { planBakes, type PlanOptions, type Schedule } from "./scheduler";
 import type { BakeChoice, Recipe } from "./types";
@@ -51,7 +52,11 @@ export function planWithEvening(bakes: BakeDayBake[], options: PlanOptions): Two
   const dayOrigin: number[] = [];
 
   bakes.forEach((bake, index) => {
-    const { evening, day } = bake.evening ? splitForEvening(bake.recipe) : { evening: null, day: bake.recipe };
+    const { evening, day } = !bake.evening
+      ? { evening: null, day: bake.recipe }
+      : bake.recipe.makeAhead
+        ? splitForEvening(bake.recipe) // prep tonight, finish tomorrow
+        : { evening: bake.recipe, day: null }; // the whole bake tonight
     if (evening) {
       eveningBakes.push({ recipe: evening, targetQuantity: bake.targetQuantity });
       eveningOrigin.push(index);

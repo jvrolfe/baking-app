@@ -60,14 +60,17 @@ export function BakeDayPage() {
               {chosen && (
                 <QuantityStepper value={quantity} onChange={(q) => setQuantity(r.id, q)} label={r.yield.label} />
               )}
-              {chosen && r.makeAhead && (
+              {chosen && (
                 <button
                   type="button"
                   className={`evening-toggle ${evening ? "on" : ""}`}
                   aria-pressed={evening}
                   onClick={() => toggleEvening(r.id)}
                 >
-                  {evening ? "🌙 Starting the evening before" : "🌙 Start the evening before?"}
+                  {/* Recipes with a prep point get started the night before; others are baked in full. */}
+                  {r.makeAhead
+                    ? evening ? "🌙 Starting the evening before" : "🌙 Start the evening before?"
+                    : evening ? "🌙 Baking it the evening before" : "🌙 Bake it the evening before?"}
                 </button>
               )}
             </li>

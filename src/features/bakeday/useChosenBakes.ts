@@ -14,8 +14,7 @@ export function useChosenBakes() {
       ? null
       : bakeDay.choices.flatMap((c) => {
           const recipe = recipes.find((r) => r.id === c.recipeId);
-          // Only start early if the recipe (still) has a make-ahead step.
-          return recipe ? [{ recipe, targetQuantity: c.quantity, evening: !!c.evening && !!recipe.makeAhead }] : [];
+          return recipe ? [{ recipe, targetQuantity: c.quantity, evening: !!c.evening }] : [];
         });
   return { bakes, bakeDay, update };
 }
